@@ -2,17 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../config/database.js';
 import { publicUser, verifyCredentials } from '../services/auth.service.js';
-import { signAccessToken } from '../middleware/authenticate.js';
-import { env } from '../config/env.js';
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: env.cookieSecure,
-  sameSite: env.cookieSameSite,
-  domain: env.cookieDomain,
-  path: '/',
-  maxAge: 15 * 60 * 1000
-};
+import { signAccessToken, sessionCookieOptions } from '../middleware/authenticate.js';
 
 function validateAccount({ username, displayName, password }) {
   const cleanUsername = String(username || '').trim().toLowerCase();
@@ -52,7 +42,7 @@ export async function bootstrap(req, res, next) {
     );
     await client.query('COMMIT');
     const token = signAccessToken(rows[0]);
-    res.cookie('lr_access', token, cookieOptions);
+    res.cookie('lr_access', token, sessionCookieOptions);
     return res.status(201).json({ user: publicUser(rows[0]) });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -99,7 +89,7 @@ export async function register(req, res, next) {
     await client.query('COMMIT');
 
     const token = signAccessToken(rows[0]);
-    res.cookie('lr_access', token, cookieOptions);
+    res.cookie('lr_access', token, sessionCookieOptions);
     return res.status(201).json({ user: publicUser(rows[0]) });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -115,7 +105,7 @@ export async function login(req, res, next) {
     const user = await verifyCredentials(req.body?.username || '', req.body?.password || '');
     if (!user) return res.status(401).json({ error: 'Usuario o contraseña incorrectos.' });
     const token = signAccessToken(user);
-    res.cookie('lr_access', token, cookieOptions);
+    res.cookie('lr_access', token, sessionCookieOptions);
     return res.json({ user: publicUser(user) });
   } catch (error) {
     return next(error);
@@ -123,7 +113,7 @@ export async function login(req, res, next) {
 }
 
 export function logout(req, res) {
-  res.clearCookie('lr_access', { ...cookieOptions, maxAge: undefined });
+  res.clearCookie('lr_access', { ...sessionCookieOptions, maxAge: undefined });
   return res.json({ ok: true });
 }
 
