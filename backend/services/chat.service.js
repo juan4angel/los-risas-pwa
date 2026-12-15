@@ -9,7 +9,14 @@ export async function listChats(userId) {
   const { rows } = await query(
     `SELECT c.id,c.title,c.type,c.created_at,
       latest.body AS last_message,
-      latest.created_at AS last_message_at
+      latest.created_at AS last_message_at,
+      COALESCE((
+        SELECT json_agg(json_build_object('id',u.id,'display_name',u.display_name,'username',u.username)
+                        ORDER BY u.display_name)
+        FROM chat_members other_cm
+        JOIN users u ON u.id=other_cm.user_id
+        WHERE other_cm.chat_id=c.id AND u.id<>$1
+      ), '[]'::json) AS participants
      FROM chats c
      JOIN chat_members cm ON cm.chat_id=c.id
      LEFT JOIN LATERAL (
