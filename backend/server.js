@@ -5,6 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import pinoHttp from 'pino-http';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
@@ -14,53 +15,75 @@ import { configureSocket } from './socket/index.js';
 import { ensureStorageBucket } from './config/storage.js';
 import { notFound, errorHandler } from './middleware/error-handler.js';
 
-const app=express();
-const server=http.createServer(app);
-const io=configureSocket(server);
-app.set('io',io);
+const app = express();
+const server = http.createServer(app);
+const io = configureSocket(server);
+app.set('io', io);
+app.set('trust proxy', 1);
 
 app.disable('x-powered-by');
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
-      defaultSrc:["'self'"],
-      scriptSrc:["'self'"],
-      styleSrc:["'self'","'unsafe-inline'"],
-      imgSrc:["'self'","data:","blob:","https:"],
-      mediaSrc:["'self'","blob:","https:"],
-      connectSrc:["'self'","https:","wss:"],
-      upgradeInsecureRequests: env.nodeEnv==='production' ? [] : null
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      mediaSrc: ["'self'", 'blob:', 'https:'],
+      connectSrc: ["'self'", 'https:', 'wss:'],
+      upgradeInsecureRequests: env.nodeEnv === 'production' ? [] : null
     }
   }
 }));
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  next();
+});
+app.use(compression());
 app.use(cors({
-  origin(origin,callback) {
-    if (!origin || env.corsOrigins.includes(origin)) return callback(null,true);
+  origin(origin, callback) {
+    if (!origin || env.corsOrigins.includes(origin)) return callback(null, true);
     return callback(new Error('Origen no permitido por CORS.'));
   },
-  credentials:true
+  credentials: true
 }));
-app.use(express.json({limit:'1mb'}));
-app.use(express.urlencoded({extended:false,limit:'1mb'}));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(cookieParser());
-app.use(pinoHttp({level:process.env.LOG_LEVEL||'info'}));
-app.use('/api',rateLimit({windowMs:env.rateLimitWindowMs,limit:env.rateLimitMax,standardHeaders:true,legacyHeaders:false}));
-app.use('/api',apiRoutes);
+app.use(pinoHttp({ level: process.env.LOG_LEVEL || 'info' }));
+app.use('/api', rateLimit({
+  windowMs: env.rateLimitWindowMs,
+  limit: env.rateLimitMax,
+  standardHeaders: true,
+  legacyHeaders: false
+}));
+app.use('/api', apiRoutes);
 
-// Endpoint de salud para comprobar que el servidor y PostgreSQL responden.
-app.get('/healthz', async (_req,res) => {
+app.get('/healthz', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.status(200).json({status:'ok',app:'Los Risas'});
+    res.status(200).json({ status: 'ok', app: 'Los Risas' });
   } catch {
-    res.status(503).json({status:'degraded',database:'unavailable'});
+    res.status(503).json({ status: 'degraded', database: 'unavailable' });
   }
 });
 
-const frontend=path.resolve('frontend');
-if(fs.existsSync(frontend)) {
-  app.use(express.static(frontend));
-  app.get('/',(req,res)=>res.sendFile(path.join(frontend,'index.html')));
+const frontend = path.resolve('frontend');
+const staticOptions = {
+  setHeaders(res, filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    if (['.html', '.js', '.mjs', '.css'].includes(ext)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (['.png', '.svg', '.ico'].includes(ext)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    }
+  }
+};
+if (fs.existsSync(frontend)) {
+  app.use(express.static(frontend, staticOptions));
+  const publicDir = path.resolve('public');
+  if (fs.existsSync(publicDir)) app.use('/public', express.static(publicDir, staticOptions));
+  app.get('/', (_req, res) => res.sendFile(path.join(frontend, 'index.html')));
 }
 app.use(notFound);
 app.use(errorHandler);
@@ -68,7 +91,7 @@ app.use(errorHandler);
 async function start() {
   await pool.query('SELECT 1');
   if (env.nodeEnv === 'production') await ensureStorageBucket();
-  server.listen(env.port,()=>console.log(`Los Risas disponible en ${env.appUrl}`));
+  server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
 start().catch(error => {
   console.error('No se pudo iniciar Los Risas:', error.message);
@@ -77,8 +100,8 @@ start().catch(error => {
 
 async function shutdown() {
   console.log('Cerrando Los Risas...');
-  server.close(async()=>{ await pool.end(); process.exit(0); });
-  setTimeout(()=>process.exit(1),10000).unref();
+  server.close(async () => { await pool.end(); process.exit(0); });
+  setTimeout(() => process.exit(1), 10000).unref();
 }
-process.on('SIGTERM',shutdown);
-process.on('SIGINT',shutdown);
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
