@@ -23,6 +23,8 @@ for(const [kind,form] of Object.entries(forms)){
   });
 }
 
+fetch('/api/auth/setup-status').then(r=>r.json()).then(status=>{if(!status.canCreateFamily){document.querySelector('[data-auth-tab="bootstrap"]')?.remove();forms.bootstrap?.remove();}}).catch(()=>{});
+
 const inviteCode=new URLSearchParams(location.search).get('invite');
 if(inviteCode){
   document.querySelector('[data-auth-tab="register"]')?.click();
