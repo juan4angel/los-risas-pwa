@@ -18,7 +18,7 @@ export async function createUser({ username, displayName, password, role = 'fami
 }
 
 export async function verifyCredentials(username, password) {
-  const { rows } = await query('SELECT * FROM users WHERE username=$1 AND is_active=true', [username.toLowerCase()]);
+  const { rows } = await query('SELECT * FROM users WHERE username=$1 AND is_active=true', [String(username).trim().toLowerCase()]);
   if (!rows[0] || !(await bcrypt.compare(password, rows[0].password_hash))) return null;
   await query('UPDATE users SET last_seen_at=NOW() WHERE id=$1', [rows[0].id]);
   return rows[0];
