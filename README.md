@@ -2,6 +2,8 @@
 
 Red social familiar privada. Proyecto web progresivo (PWA) con backend Node.js/Express, PostgreSQL y Socket.IO.
 
-La aplicación está diseñada para uso privado mediante cuentas e invitaciones familiares. Consulta `GUIA_DESPLIEGUE_PWA.md` para preparar el despliegue y `.env.example` para conocer las variables necesarias.
+La aplicación está diseñada para uso privado mediante cuentas e invitaciones familiares.
 
-**Estado:** código fuente importado desde el paquete de trabajo; requiere configurar base de datos, almacenamiento y secretos en el proveedor de alojamiento antes de funcionar en producción.
+**Estado del repositorio:** estructura inicial preparada. El paquete de código fuente todavía está pendiente de importación. Cuando se suba `LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip` a la raíz del repositorio, GitHub Actions lo extraerá y guardará los archivos del proyecto.
+
+Antes de usar la aplicación en producción habrá que configurar la base de datos, el almacenamiento y los secretos del servidor. Consulta `GUIA_DESPLIEGUE_PWA.md` y `.env.example` una vez importado el paquete.
