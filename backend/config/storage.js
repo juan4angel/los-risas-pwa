@@ -12,6 +12,38 @@ if (env.supabaseUrl && env.supabaseServiceRoleKey) {
   });
 }
 
+export async function ensureStorageBucket() {
+  if (!supabase) {
+    if (env.nodeEnv === 'production') {
+      throw new Error('Configura SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY para guardar archivos de forma persistente.');
+    }
+    return;
+  }
+  const { data: bucket, error: getError } = await supabase.storage.getBucket(env.storageBucket);
+  if (!getError) {
+    if (bucket.public) {
+      const { error } = await supabase.storage.updateBucket(env.storageBucket, {
+        public: false,
+        fileSizeLimit: env.maxFileSize
+      });
+      if (error) throw error;
+    }
+    return;
+  }
+  if (String(getError.statusCode) !== '404' && !/not found|does not exist/i.test(getError.message || '')) {
+    throw getError;
+  }
+  const { error: createError } = await supabase.storage.createBucket(env.storageBucket, {
+    public: false,
+    fileSizeLimit: env.maxFileSize,
+    allowedMimeTypes: [
+      'image/jpeg','image/png','image/gif','image/webp',
+      'video/mp4','video/webm','audio/mpeg','audio/ogg','application/pdf'
+    ]
+  });
+  if (createError && !/already exists/i.test(createError.message || '')) throw createError;
+}
+
 export async function saveFile(file, ownerId) {
   const candidateExt = path.extname(file.originalname || '').toLowerCase();
   const ext = /^\.[a-z0-9]{1,8}$/.test(candidateExt) ? candidateExt : '';
