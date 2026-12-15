@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { query } from '../config/database.js';
+import { createRateLimiter } from './rate-limit.js';
 
 export function configureSocket(server) {
   const io = new Server(server, {
@@ -12,8 +13,9 @@ export function configureSocket(server) {
 
   io.use(async (socket, next) => {
     try {
-      const cookieToken = socket.handshake.headers.cookie?.split('; ').find(x => x.startsWith('lr_access='))?.split('=')[1];
-      const token = socket.handshake.auth?.token || cookieToken;
+      const cookie = socket.handshake.headers.cookie || '';
+      const cookieToken = cookie.split(/;\\s*/).find(x => x.startsWith('lr_access='))?.slice(10);
+      const token = socket.handshake.auth?.token || (cookieToken ? decodeURIComponent(cookieToken) : undefined);
       if (!token) return next(new Error('No autenticado'));
       const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
       const { rows } = await query(
@@ -27,10 +29,15 @@ export function configureSocket(server) {
     }
   });
 
+  const chatJoinLimiter = createRateLimiter({ max: 60, windowMs: 10000 });
+  const callJoinLimiter = createRateLimiter({ max: 60, windowMs: 10000 });
+  const callSignalLimiter = createRateLimiter({ max: 150, windowMs: 10000 });
+
   io.on('connection', socket => {
     socket.join(`user:${socket.user.id}`);
 
     socket.on('chat:join', async chatId => {
+      if (!chatJoinLimiter.allow(socket.user.id)) return;
       if (typeof chatId !== 'string' || chatId.length > 64) return;
       try {
         const { rowCount } = await query(
@@ -45,6 +52,7 @@ export function configureSocket(server) {
     });
 
     socket.on('call:signal', async payload => {
+      if (!callSignalLimiter.allow(socket.user.id)) return;
       try {
         const { callId, targetUserId, signal } = payload || {};
         if (typeof callId !== 'string' || typeof targetUserId !== 'string' || !signal || typeof signal !== 'object') return;
@@ -66,6 +74,7 @@ export function configureSocket(server) {
     });
 
     socket.on('call:join', async callId => {
+      if (!callJoinLimiter.allow(socket.user.id)) return;
       if (typeof callId !== 'string' || callId.length > 64) return;
       try {
         const { rowCount } = await query(
