@@ -187,9 +187,8 @@ async function refreshCallHistory(){
   }catch(error){toast(error.message)}
 }
 async function configurePeer(targetUserId){
-  const turnUrl=window.__TURN_SERVER_URL||'';
-  const iceServers=[{urls:window.__STUN_SERVER||'stun:stun.l.google.com:19302'}];
-  if(turnUrl)iceServers.push({urls:turnUrl,username:window.__TURN_USERNAME||'',credential:window.__TURN_PASSWORD||''});
+  let iceServers=[{urls:'stun:stun.l.google.com:19302'}];
+  try { const config=await api('/calls/ice-servers'); if(Array.isArray(config.iceServers)&&config.iceServers.length)iceServers=config.iceServers; } catch {}
   peer=new RTCPeerConnection({iceServers});
   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callType==='video'});
   localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
