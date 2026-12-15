@@ -14,7 +14,7 @@ export function configureSocket(server) {
   io.use(async (socket, next) => {
     try {
       const cookie = socket.handshake.headers.cookie || '';
-      const cookieToken = cookie.split(/;\\s*/).find(x => x.startsWith('lr_access='))?.slice(10);
+      const cookieToken = cookie.split(/;\s*/).find(x => x.startsWith('lr_access='))?.slice(10);
       const token = socket.handshake.auth?.token || (cookieToken ? decodeURIComponent(cookieToken) : undefined);
       if (!token) return next(new Error('No autenticado'));
       const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
