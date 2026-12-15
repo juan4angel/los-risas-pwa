@@ -1,0 +1,42 @@
+/* Lista de conversaciones inspirada en WhatsApp, adaptada a Los Risas */
+.chat-layout{height:min(76vh,820px);min-height:560px;border-radius:18px}
+.chat-list-panel{padding:0;display:flex;flex-direction:column;background:#fff}
+.chat-list-heading{display:flex;align-items:center;justify-content:space-between;padding:15px 16px 8px}
+.chat-list-heading h2{margin:0;font-size:1.35rem}
+.chat-filters{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 12px;scrollbar-width:none}
+.chat-filter{border:0;border-radius:20px;padding:8px 13px;background:#edf3f1;color:#52666b;font-size:.78rem;font-weight:750;white-space:nowrap}
+.chat-filter.active{background:#d9f3e7;color:#087e55}
+.chat-list-panel .search-wrap{padding:0 12px 10px}
+.chat-list-panel .search-wrap input{border:0;border-radius:22px;background:#f1f5f4;padding:11px 15px}
+.chat-list{display:block;overflow:auto;flex:1;margin:0}
+.wa-chat-row{display:flex;align-items:center;border-bottom:1px solid #eef2f1;min-width:0;padding:0 8px 0 12px}
+.wa-chat-row.active{background:#f0f7f5}
+.wa-chat-row .chat-item{display:flex;flex:1;min-width:0;gap:12px;padding:12px 2px;border:0;border-radius:0;text-align:left;background:transparent}
+.chat-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#d9eee9,#f5e8ca);color:#176b87;font-weight:850;font-size:1rem}
+.chat-avatar img{width:100%;height:100%;object-fit:cover}
+.chat-item-copy{display:grid;gap:5px;min-width:0;flex:1}
+.chat-name-line,.chat-preview-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.chat-name-line strong{font-size:.96rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-name-line time{font-size:.7rem;color:#80918e;white-space:nowrap}
+.chat-preview-line small{font-size:.78rem;color:#71817e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chat-row-meta{display:flex;align-items:center;gap:5px;flex:none}
+.unread-count{min-width:20px;height:20px;padding:0 6px;border-radius:12px;background:#18a66a;color:#fff;display:grid;place-items:center;font-size:.68rem}
+.saved-star{color:#d39a2e;font-size:.85rem}
+.chat-row-menu{border:0;background:transparent;color:#9aa8a5;font-size:1.25rem;padding:8px}
+.is-unread .chat-name-line strong{font-weight:850}.is-unread .chat-preview-line small{color:#334c48;font-weight:700}
+.saved-summary{border-top:1px solid #edf2ef;padding:10px 15px;color:#758580;font-size:.75rem}
+.message-status{color:#1688ce;font-weight:900;letter-spacing:-.15em;margin-left:4px}
+@media(max-width:680px){
+ .main-content{padding:12px 0 16px}.page-heading{padding:0 15px;margin-bottom:12px}.page-heading p.muted{display:none}
+ .chat-layout{display:flex;flex-direction:column;height:calc(100dvh - 154px - env(safe-area-inset-bottom));min-height:420px;border-radius:0;border-left:0;border-right:0}
+ .chat-list-panel{height:100%;max-height:none;min-height:0;border:0}.conversation-panel{display:none;position:absolute;inset:0;z-index:25;background:#fff}
+ .chat-layout.chat-open{position:relative}.chat-layout.chat-open .chat-list-panel{display:none}.chat-layout.chat-open .conversation-panel{display:flex}
+ .chat-list-heading{padding:12px 16px 8px}.chat-filter{padding:8px 12px}.chat-list-panel .search-wrap{padding:0 12px 8px}
+ .wa-chat-row .chat-item{padding:12px 2px}.chat-avatar{width:50px;height:50px;flex-basis:50px}
+ .conversation-head{padding:12px 14px;min-height:62px}.message-list{padding:12px}.message-composer{padding:9px;gap:6px}.message-composer .button{padding:10px 12px}
+}
+body.dark-mode .chat-list-panel,body.dark-mode .chat-list-heading,body.dark-mode .chat-list-panel .search-wrap{background:#1e353b}
+body.dark-mode .chat-filter{background:#29434a;color:#d4e4df}body.dark-mode .chat-filter.active{background:#245844;color:#b9f4d5}
+body.dark-mode .wa-chat-row{border-color:#345057}body.dark-mode .wa-chat-row.active{background:#29434a}
+body.dark-mode .chat-list-panel .search-wrap input{background:#14272c;color:#edf5f2}
+body.dark-mode .chat-preview-line small{color:#a9bfbd}body.dark-mode .saved-summary{border-color:#345057}
