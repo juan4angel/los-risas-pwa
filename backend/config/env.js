@@ -30,6 +30,8 @@ export const env = {
   turnServerUrl: process.env.TURN_SERVER_URL || '',
   turnServerUsername: process.env.TURN_SERVER_USERNAME || '',
   turnServerPassword: process.env.TURN_SERVER_PASSWORD || '',
+  meteredAppName: process.env.METERED_APP_NAME || '',
+  meteredCredentialApiKey: process.env.METERED_CREDENTIAL_API_KEY || '',
   lolaEnabled: process.env.LOLA_ENABLED === 'true'
 };
 
