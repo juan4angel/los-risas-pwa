@@ -44,6 +44,7 @@ router.get('/memories',memories.listMemories);
 router.post('/memories',memories.createMemory);
 router.get('/memories/anniversaries',memories.anniversaryMemories);
 router.get('/calls',calls.history);
+router.get('/calls/ice-servers',calls.iceServers);
 router.post('/calls',calls.createCall);
 router.post('/calls/:id/accept',calls.acceptCall);
 router.post('/calls/:id/end',calls.endCall);
