@@ -87,19 +87,24 @@ export async function getMessages(req, res, next) {
       if (!Number.isFinite(parsed.getTime())) return res.status(400).json({ error: 'Fecha no válida.' });
       before = parsed.toISOString();
     }
-    const params = [req.params.id];
+    const params = [req.params.id, req.user.id];
     let beforeClause = '';
     if (before) {
       params.push(before);
-      beforeClause = ' AND m.created_at < $2';
+      beforeClause = ' AND m.created_at < $3';
     }
     params.push(rawLimit);
     const { rows } = await query(
       `SELECT m.id,m.chat_id,m.sender_id,m.body,m.kind,m.attachment_url,m.reply_to,m.edited_at,m.created_at,
-       u.display_name AS sender_name
+       u.display_name AS sender_name,
+       NOT EXISTS (
+         SELECT 1 FROM chat_members cm_read
+         WHERE cm_read.chat_id=m.chat_id AND cm_read.user_id<>m.sender_id
+           AND cm_read.last_read_at<m.created_at
+       ) AS is_read
        FROM messages m JOIN users u ON u.id=m.sender_id
        WHERE m.chat_id=$1 AND m.deleted_at IS NULL${beforeClause}
-       ORDER BY m.created_at DESC LIMIT $${params.length}`,
+       ORDER BY m.created_at DESC LIMIT ${params.length}`,
       params
     );
     return res.json({ messages: rows.reverse(), hasMore: rows.length === rawLimit });
