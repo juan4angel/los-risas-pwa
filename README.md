@@ -56,6 +56,10 @@ Los archivos se asocian al chat, recuerdo o momento donde se publican. Las desca
 - Haz copias de seguridad y prueba permisos con cuentas de prueba antes de almacenar contenido familiar real.
 - Las cuentas infantiles deben estar supervisadas por un adulto responsable.
 
+## Sesión
+
+La sesión se mantiene mediante una cookie segura `HttpOnly` durante `SESSION_DAYS` días (365 por defecto). La cookie se renueva automáticamente al utilizar la aplicación cuando queda menos de la mitad de su vigencia. La sesión termina al cerrar sesión o si la cuenta se desactiva.
+
 ## Pruebas
 
 - `npm run check`: comprobación sintáctica de los archivos JavaScript.
