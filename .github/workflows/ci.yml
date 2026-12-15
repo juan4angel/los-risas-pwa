@@ -23,12 +23,14 @@ jobs:
       - name: Commit generated lockfile on main
         if: github.event_name == 'push'
         run: |
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -f package-lock.json ]; then
             git add package-lock.json
-            git commit -m 'Generate npm lockfile'
-            git push
+            if ! git diff --cached --quiet -- package-lock.json; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -m 'Generate npm lockfile'
+              git push
+            fi
           fi
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
