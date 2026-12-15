@@ -21,7 +21,7 @@ export async function createChat(req, res, next) {
 
     await client.query('BEGIN');
     const active = await client.query(
-      'SELECT id FROM users WHERE id = ANY($1::text[]) AND is_active = true',
+      'SELECT id FROM users WHERE id = ANY($1) AND is_active = true',
       [members]
     );
     if (active.rowCount !== members.length) {
