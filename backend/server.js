@@ -11,6 +11,7 @@ import { env } from './config/env.js';
 import { pool } from './config/database.js';
 import apiRoutes from './routes/index.js';
 import { configureSocket } from './socket/index.js';
+import { ensureStorageBucket } from './config/storage.js';
 import { notFound, errorHandler } from './middleware/error-handler.js';
 
 const app=express();
@@ -64,7 +65,15 @@ if(fs.existsSync(frontend)) {
 app.use(notFound);
 app.use(errorHandler);
 
-server.listen(env.port,()=>console.log(`Los Risas disponible en ${env.appUrl}`));
+async function start() {
+  await pool.query('SELECT 1');
+  if (env.nodeEnv === 'production') await ensureStorageBucket();
+  server.listen(env.port,()=>console.log(`Los Risas disponible en ${env.appUrl}`));
+}
+start().catch(error => {
+  console.error('No se pudo iniciar Los Risas:', error.message);
+  process.exit(1);
+});
 
 async function shutdown() {
   console.log('Cerrando Los Risas...');
