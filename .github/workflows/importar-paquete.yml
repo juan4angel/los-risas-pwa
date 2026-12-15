@@ -1,0 +1,34 @@
+name: Importar paquete LOS RISAS
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip'
+permissions:
+  contents: write
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Validar y extraer paquete
+        run: |
+          set -euo pipefail
+          test -f LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip
+          unzip -t LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip
+          mkdir -p /tmp/los-risas
+          unzip -q LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip -d /tmp/los-risas
+          test -d /tmp/los-risas/LosRisas
+          cp -a /tmp/los-risas/LosRisas/. .
+          rm -rf /tmp/los-risas
+          rm -f LOS_RISAS_PWA_LISTA_PARA_DESPLIEGUE.zip
+      - name: Guardar código fuente
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Importar código completo de LOS RISAS'
+          git push
