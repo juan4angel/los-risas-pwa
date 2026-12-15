@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS chat_members (
   chat_id UUID NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY(chat_id,user_id)
 );
 
@@ -116,6 +117,7 @@ CREATE TABLE IF NOT EXISTS files (
 
 -- Actualiza instalaciones anteriores sin borrar archivos ni contenido.
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE public.chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.invitations ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
 ALTER TABLE files ADD COLUMN IF NOT EXISTS chat_id UUID REFERENCES chats(id) ON DELETE CASCADE;
 ALTER TABLE files ADD COLUMN IF NOT EXISTS memory_id UUID REFERENCES memories(id) ON DELETE CASCADE;
