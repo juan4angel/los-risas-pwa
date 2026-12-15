@@ -116,10 +116,32 @@ async function setupMemories(){
 }
 async function setupFamily(){
   const list=document.querySelector('#family-list');
-  async function refresh(){const {members}=await api('/family');list.innerHTML=members.map(m=>`<article class="family-card"><div class="family-avatar">${m.role==='infantil'?'🧒':m.role==='fundador'?'👑':'🙂'}</div><h3>${escapeHtml(m.display_name)}</h3><small>@${escapeHtml(m.username)} · ${escapeHtml(m.role)}</small></article>`).join('')}
+  async function refresh(){
+    try{
+      const {members}=await api('/family');
+      list.innerHTML=members.length?members.map(m=>'<article class="family-card"><div class="family-avatar">'+(m.role==='infantil'?'🧒':m.role==='fundador'?'👑':'🙂')+'</div><h3>'+escapeHtml(m.display_name)+'</h3><small>@'+escapeHtml(m.username)+' · '+escapeHtml(m.role)+'</small>'+(m.phone?'<p class="tiny">📞 '+escapeHtml(m.phone)+'</p>':'')+'<a class="button button-secondary" href="/chats.html">Conversaciones</a></article>').join(''):'<div class="empty-state">Aún no hay familiares registrados. Invita a alguien para que aparezca aquí como contacto.</div>';
+    }catch(err){toast(err.message)}
+  }
   const dialog=document.querySelector('#invite-dialog');
   document.querySelector('#invite-btn')?.addEventListener('click',()=>dialog.showModal());
-  document.querySelector('#invite-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));try{const result=await api('/invitations',json('POST',data));document.querySelector('#invite-result').innerHTML=`Código: <strong>${escapeHtml(result.code)}</strong><br><button type="button" id="copy-invite" class="button button-secondary">Copiar código</button>`;document.querySelector('#copy-invite').addEventListener('click',()=>navigator.clipboard.writeText(result.code).then(()=>toast('Código copiado')))}catch(err){toast(err.message)}});
+  document.querySelector('#invite-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const data=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      const result=await api('/invitations',json('POST',data));
+      const phone=result.phone.replace(/\D/g,'');
+      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+location.origin+'/login.html, pulsa “Tengo invitación” e introduce este código: '+result.code+'. La invitación caduca en '+result.expiresInDays+' días.';
+      const link=document.createElement('a');
+      link.className='button button-primary full';
+      link.href='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+      link.target='_blank';link.rel='noopener';link.textContent='Enviar invitación por WhatsApp';
+      const resultBox=document.querySelector('#invite-result');
+      resultBox.replaceChildren();
+      const note=document.createElement('p');note.textContent='Invitación preparada para '+result.phone+'. WhatsApp se abrirá para que tú envíes el mensaje.';
+      resultBox.append(note,link);
+      toast('Invitación preparada');
+    }catch(err){toast(err.message)}
+  });
   document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   await refresh();
 }
