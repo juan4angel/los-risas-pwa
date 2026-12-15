@@ -61,7 +61,8 @@ export async function downloadFile(req, res, next) {
     const fullPath = path.resolve(uploadRoot, file.key);
     if (!fullPath.startsWith(`${uploadRoot}${path.sep}`)) return res.status(404).json({ error: 'Archivo no encontrado.' });
     res.type(file.mime_type);
-    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.original_name)}`);
+    const disposition = file.mime_type === 'application/pdf' ? 'attachment' : 'inline';
+    res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(file.original_name)}`);
     return res.sendFile(fullPath);
   } catch (error) {
     return next(error);
