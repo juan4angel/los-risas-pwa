@@ -39,7 +39,7 @@ class MainActivity : Activity() {
                     ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.CAMERA)
                 if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
                     ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO)
-                if (needed.isEmpty()) request.grant(request.resources.toTypedArray())
+                if (needed.isEmpty()) request.grant(request.resources)
                 else {
                     pendingRequest = request
                     ActivityCompat.requestPermissions(this@MainActivity, needed.toTypedArray(), 71)
