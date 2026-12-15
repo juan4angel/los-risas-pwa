@@ -29,6 +29,7 @@ const loginLimit = rateLimit({
 });
 
 router.get('/health', (req, res) => res.json({ ok: true, app: 'Los Risas', time: new Date().toISOString() }));
+router.get('/auth/setup-status', auth.setupStatus);
 router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
 router.post('/auth/register', loginLimit, auth.register);
 router.post('/auth/login', loginLimit, auth.login);
@@ -39,7 +40,7 @@ router.use(authenticate);
 router.get('/users', users.listUsers);
 router.patch('/users/me', users.updateProfile);
 router.patch('/users/:id/role', allowRoles('fundador', 'administrador'), users.updateRole);
-router.post('/invitations', allowRoles('fundador', 'administrador'), invitations.createInvitation);
+router.post('/invitations', invitations.createInvitation);
 router.get('/invitations', allowRoles('fundador', 'administrador'), invitations.listInvitations);
 router.get('/chats', chats.getChats);
 router.post('/chats', chats.createChat);
