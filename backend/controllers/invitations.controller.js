@@ -5,7 +5,7 @@ import { makeInvitationCode } from '../services/auth.service.js';
 export async function createInvitation(req, res, next) {
   try {
     const phone = String(req.body.phone || '').trim().replace(/[\s().-]/g, '');
-    if (!/^\+?[1-9]\d{7,14}$/.test(phone)) return res.status(400).json({ error: 'Introduce un teléfono válido con prefijo de país, por ejemplo +34 600 000 000.' });
+    if (phone && !/^\+?[1-9]\d{7,14}$/.test(phone)) return res.status(400).json({ error: 'El teléfono debe incluir un prefijo válido, por ejemplo +34 600 000 000.' });
     const requestedRole = ['familiar', 'infantil', 'administrador'].includes(req.body.role) ? req.body.role : 'familiar';
     if (requestedRole === 'administrador' && req.user.role !== 'fundador')
       return res.status(403).json({ error: 'Solo el Fundador puede invitar Administradores.' });
