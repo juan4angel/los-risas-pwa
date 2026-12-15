@@ -18,7 +18,7 @@ export async function createInvitation(req, res, next) {
        VALUES($1,$2,$3,$4,NOW()+($5 || ' days')::interval)`,
       [hash, role, req.user.id, phone, String(days)]
     );
-    res.status(201).json({ code, role, phone, expiresInDays: days });
+    res.status(201).json({ code, role, phone: phone || null, expiresInDays: days });
   } catch (e) { next(e); }
 }
 export async function listInvitations(req, res, next) {
