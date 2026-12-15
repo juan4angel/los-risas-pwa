@@ -59,3 +59,27 @@ export async function history(req,res,next) {
     res.json({calls:rows});
   }catch(e){next(e);}
 }
+
+// Devuelve servidores ICE de STUN/TURN. La clave de Metered permanece en el servidor.
+export async function iceServers(_req,res) {
+  const iceServers=[{urls:env.stunServer}];
+  if(!env.meteredAppName || !env.meteredCredentialApiKey) {
+    if(env.turnServerUrl) iceServers.push({urls:env.turnServerUrl,username:env.turnServerUsername,credential:env.turnServerPassword});
+    return res.json({iceServers,relayAvailable:iceServers.length>1});
+  }
+  try {
+    const appName=env.meteredAppName.trim();
+    if(!/^[a-z0-9-]+$/i.test(appName)) throw new Error('Configuración TURN no válida.');
+    const url=new URL(`https://${appName}.metered.live/api/v1/turn/credentials`);
+    url.searchParams.set('apiKey',env.meteredCredentialApiKey);
+    url.searchParams.set('region','spain');
+    const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
+    if(!response.ok) throw new Error(`Metered respondió ${response.status}.`);
+    const servers=await response.json();
+    if(!Array.isArray(servers) || !servers.some(server=>String(server.urls||'').startsWith('turn'))) throw new Error('Metered no devolvió servidores TURN.');
+    return res.json({iceServers:[...iceServers,...servers],relayAvailable:true});
+  } catch(error) {
+    console.error('No se pudieron obtener credenciales TURN:',error.message);
+    return res.json({iceServers,relayAvailable:false,warning:'La llamada intentará conectarse sin retransmisión TURN.'});
+  }
+}
