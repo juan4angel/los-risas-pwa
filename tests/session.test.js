@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import jwt from 'jsonwebtoken';
 
-const queryMock = vi.fn();
+const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }));
 vi.mock('../backend/config/database.js', () => ({ query: queryMock }));
 
 const { env } = await import('../backend/config/env.js');
