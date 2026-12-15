@@ -15,6 +15,13 @@ for(const [kind,form] of Object.entries(forms)){
   });
 }
 
+const inviteCode=new URLSearchParams(location.search).get('invite');
+if(inviteCode){
+  document.querySelector('[data-auth-tab="register"]')?.click();
+  const codeInput=document.querySelector('#register-form [name="code"]');
+  if(codeInput)codeInput.value=inviteCode;
+}
+
 let deferredInstallPrompt=null;
 const installButton=document.querySelector('#install-app');
 const installedMode=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
