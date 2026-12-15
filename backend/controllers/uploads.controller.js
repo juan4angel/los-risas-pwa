@@ -53,6 +53,8 @@ export async function downloadFile(req, res, next) {
     const file = rows[0];
     if (!file) return res.status(404).json({ error: 'Archivo no encontrado.' });
     res.setHeader('Cache-Control', 'private, no-store');
+    const disposition = file.mime_type === 'application/pdf' ? 'attachment' : 'inline';
+    res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(file.original_name)}`);
     if (file.storage === 'supabase') {
       const signedUrl = await getSignedFile(file.key, 'supabase');
       return res.redirect(302, signedUrl);
@@ -61,8 +63,6 @@ export async function downloadFile(req, res, next) {
     const fullPath = path.resolve(uploadRoot, file.key);
     if (!fullPath.startsWith(`${uploadRoot}${path.sep}`)) return res.status(404).json({ error: 'Archivo no encontrado.' });
     res.type(file.mime_type);
-    const disposition = file.mime_type === 'application/pdf' ? 'attachment' : 'inline';
-    res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(file.original_name)}`);
     return res.sendFile(fullPath);
   } catch (error) {
     return next(error);
