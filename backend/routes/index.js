@@ -45,6 +45,7 @@ router.get('/invitations', allowRoles('fundador', 'administrador'), invitations.
 router.get('/chats', chats.getChats);
 router.post('/chats', chats.createChat);
 router.get('/chats/:id/messages', chats.getMessages);
+router.patch('/chats/:id/read', chats.markChatRead);
 router.post('/chats/:id/messages', chats.sendMessage);
 router.patch('/messages/:messageId', chats.editMessage);
 router.delete('/messages/:messageId', chats.deleteMessage);
