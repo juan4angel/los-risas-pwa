@@ -1,0 +1,15 @@
+// La sesión se guarda únicamente en la cookie HttpOnly lr_access.
+export async function api(path,options={}) {
+  const headers={...(options.headers||{})};
+  if(!(options.body instanceof FormData) && options.body) headers['Content-Type']='application/json';
+  const response=await fetch(`/api${path}`,{...options,headers,credentials:'include'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) {
+    if(response.status===401 && !location.pathname.endsWith('login.html')) location.href='/login.html';
+    throw new Error(data.error||'No se pudo completar la operación.');
+  }
+  return data;
+}
+export const json=(method,body)=>({method,body:JSON.stringify(body)});
+export function toast(message){const el=document.querySelector('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
+export function escapeHtml(value=''){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

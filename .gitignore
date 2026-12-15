@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+*.log
+npm-debug.log*
+.vscode/
+.idea/
+backend/uploads/*
+!backend/uploads/.gitkeep

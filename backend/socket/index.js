@@ -1,0 +1,79 @@
+import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { query } from '../config/database.js';
+
+export function configureSocket(server) {
+  const io = new Server(server, {
+    cors: { origin: env.corsOrigins, credentials: true },
+    pingTimeout: Number(process.env.SOCKET_PING_TIMEOUT) || 20000,
+    pingInterval: Number(process.env.SOCKET_PING_INTERVAL) || 25000
+  });
+
+  io.use(async (socket, next) => {
+    try {
+      const cookieToken = socket.handshake.headers.cookie?.split('; ').find(x => x.startsWith('lr_access='))?.split('=')[1];
+      const token = socket.handshake.auth?.token || cookieToken;
+      if (!token) return next(new Error('No autenticado'));
+      const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
+      const { rows } = await query(
+        'SELECT id,role FROM users WHERE id=$1 AND is_active=true', [payload.sub]
+      );
+      if (!rows[0]) return next(new Error('Cuenta desactivada'));
+      socket.user = { id: rows[0].id, role: rows[0].role };
+      return next();
+    } catch {
+      return next(new Error('Sesión no válida'));
+    }
+  });
+
+  io.on('connection', socket => {
+    socket.join(`user:${socket.user.id}`);
+
+    socket.on('chat:join', async chatId => {
+      if (typeof chatId !== 'string' || chatId.length > 64) return;
+      try {
+        const { rowCount } = await query(
+          'SELECT 1 FROM chat_members WHERE chat_id=$1 AND user_id=$2', [chatId, socket.user.id]
+        );
+        if (rowCount) socket.join(`chat:${chatId}`);
+      } catch {}
+    });
+
+    socket.on('chat:leave', chatId => {
+      if (typeof chatId === 'string' && chatId.length <= 64) socket.leave(`chat:${chatId}`);
+    });
+
+    socket.on('call:signal', async payload => {
+      try {
+        const { callId, targetUserId, signal } = payload || {};
+        if (typeof callId !== 'string' || typeof targetUserId !== 'string' || !signal || typeof signal !== 'object') return;
+        if (JSON.stringify(signal).length > 16000) return;
+        const caller = await query(
+          `SELECT 1 FROM call_participants cp JOIN calls c ON c.id=cp.call_id
+           WHERE cp.call_id=$1 AND cp.user_id=$2 AND c.status IN ('active','ringing')`,
+          [callId, socket.user.id]
+        );
+        const target = await query(
+          'SELECT 1 FROM call_participants WHERE call_id=$1 AND user_id=$2', [callId, targetUserId]
+        );
+        if (caller.rowCount && target.rowCount) {
+          io.to(`user:${targetUserId}`).emit('call:signal', {
+            callId, fromUserId: socket.user.id, signal
+          });
+        }
+      } catch {}
+    });
+
+    socket.on('call:join', async callId => {
+      if (typeof callId !== 'string' || callId.length > 64) return;
+      try {
+        const { rowCount } = await query(
+          'SELECT 1 FROM call_participants WHERE call_id=$1 AND user_id=$2', [callId, socket.user.id]
+        );
+        if (rowCount) socket.join(`call:${callId}`);
+      } catch {}
+    });
+  });
+  return io;
+}

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: los-risas-familia
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: APP_NAME
+        value: Los Risas
+      - key: APP_URL
+        value: https://los-risas-familia.onrender.com
+      - key: FRONTEND_URL
+        value: https://los-risas-familia.onrender.com
+      - key: CORS_ORIGINS
+        value: https://los-risas-familia.onrender.com
+      - key: COOKIE_SECURE
+        value: true
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: DB_SSL
+        value: true
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: losrisas
+      - key: MAX_FILE_SIZE_MB
+        value: 50
+      - key: LOLA_ENABLED
+        value: false

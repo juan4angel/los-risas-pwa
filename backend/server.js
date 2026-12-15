@@ -1,0 +1,75 @@
+import http from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import pinoHttp from 'pino-http';
+import { rateLimit } from 'express-rate-limit';
+import { env } from './config/env.js';
+import { pool } from './config/database.js';
+import apiRoutes from './routes/index.js';
+import { configureSocket } from './socket/index.js';
+import { notFound, errorHandler } from './middleware/error-handler.js';
+
+const app=express();
+const server=http.createServer(app);
+const io=configureSocket(server);
+app.set('io',io);
+
+app.disable('x-powered-by');
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc:["'self'"],
+      scriptSrc:["'self'"],
+      styleSrc:["'self'","'unsafe-inline'"],
+      imgSrc:["'self'","data:","blob:","https:"],
+      mediaSrc:["'self'","blob:","https:"],
+      connectSrc:["'self'","https:","wss:"],
+      upgradeInsecureRequests: env.nodeEnv==='production' ? [] : null
+    }
+  }
+}));
+app.use(cors({
+  origin(origin,callback) {
+    if (!origin || env.corsOrigins.includes(origin)) return callback(null,true);
+    return callback(new Error('Origen no permitido por CORS.'));
+  },
+  credentials:true
+}));
+app.use(express.json({limit:'1mb'}));
+app.use(express.urlencoded({extended:false,limit:'1mb'}));
+app.use(cookieParser());
+app.use(pinoHttp({level:process.env.LOG_LEVEL||'info'}));
+app.use('/api',rateLimit({windowMs:env.rateLimitWindowMs,limit:env.rateLimitMax,standardHeaders:true,legacyHeaders:false}));
+app.use('/api',apiRoutes);
+
+// Endpoint de salud para comprobar que el servidor y PostgreSQL responden.
+app.get('/healthz', async (_req,res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.status(200).json({status:'ok',app:'Los Risas'});
+  } catch {
+    res.status(503).json({status:'degraded',database:'unavailable'});
+  }
+});
+
+const frontend=path.resolve('frontend');
+if(fs.existsSync(frontend)) {
+  app.use(express.static(frontend));
+  app.get('/',(req,res)=>res.sendFile(path.join(frontend,'index.html')));
+}
+app.use(notFound);
+app.use(errorHandler);
+
+server.listen(env.port,()=>console.log(`Los Risas disponible en ${env.appUrl}`));
+
+async function shutdown() {
+  console.log('Cerrando Los Risas...');
+  server.close(async()=>{ await pool.end(); process.exit(0); });
+  setTimeout(()=>process.exit(1),10000).unref();
+}
+process.on('SIGTERM',shutdown);
+process.on('SIGINT',shutdown);

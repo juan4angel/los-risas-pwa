@@ -1,0 +1,41 @@
+{
+  "name": "los-risas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Red social privada familiar Los Risas",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:init": "node backend/database/init.js",
+    "check": "node --check backend/config/database.js && node --check backend/config/env.js && node --check backend/config/storage.js && node --check backend/controllers/admin.controller.js && node --check backend/controllers/auth.controller.js && node --check backend/controllers/calls.controller.js && node --check backend/controllers/chats.controller.js && node --check backend/controllers/family.controller.js && node --check backend/controllers/invitations.controller.js && node --check backend/controllers/lola.controller.js && node --check backend/controllers/memories.controller.js && node --check backend/controllers/states.controller.js && node --check backend/controllers/uploads.controller.js && node --check backend/controllers/users.controller.js && node --check backend/database/init.js && node --check backend/middleware/authenticate.js && node --check backend/middleware/authorize.js && node --check backend/middleware/error-handler.js && node --check backend/middleware/upload.js && node --check backend/routes/index.js && node --check backend/server.js && node --check backend/services/auth.service.js && node --check backend/services/chat.service.js && node --check backend/services/memory.service.js && node --check backend/socket/index.js && node --check frontend/js/api.js && node --check frontend/js/app.js && node --check frontend/js/auth.js && node --check frontend/service-worker.js && node --check tests/memory.test.js && node --check tests/permissions.test.js && node --check tests/memory.node.test.js",
+    "test:node": "node --test tests/*.node.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "pg": "^8.16.3",
+    "pino": "^9.9.0",
+    "pino-http": "^10.5.0",
+    "socket.io": "^4.8.1",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10",
+    "supertest": "^7.1.4",
+    "vitest": "^3.2.4"
+  }
+}
