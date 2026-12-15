@@ -48,12 +48,12 @@ async function setupChats(){
   const list=document.querySelector('#chat-list');
   let chats=[];
   async function refresh(){
-    try{const data=await api('/chats');chats=data.chats;list.innerHTML=chats.length?chats.map(c=>`<button class="chat-item ${activeChat?.id===c.id?'active':''}" data-chat-id="${c.id}"><strong>${escapeHtml(c.title|| (c.type==='direct'?'Chat individual':'Grupo familiar'))}</strong><small>${escapeHtml(c.last_message||'Todavía no hay mensajes')}</small></button>`).join(''):'<div class="empty-state">Aún no hay chats. ¡Empieza uno!</div>'}
+    try{const data=await api('/chats');chats=data.chats;list.innerHTML=chats.length?chats.map(c=>{const people=Array.isArray(c.participants)?c.participants:[];const person=people[0];const title=c.type==='direct'?(person?.display_name||person?.username||c.title||'Conversación'): (c.title||people.map(p=>p.display_name||p.username).filter(Boolean).join(', ')||'Grupo familiar');const subtitle=c.type==='direct'&&person?.username?'@'+person.username:(c.type==='group'?(people.length+' participantes'):'Conversación privada');const initials=String(title).trim().split(/\\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();return `<button class="chat-item ${activeChat?.id===c.id?'active':''}" data-chat-id="${c.id}"><span class="chat-avatar">${escapeHtml(initials||'😄')}</span><span class="chat-item-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(subtitle)} · ${escapeHtml(c.last_message||'Todavía no hay mensajes')}</small></span></button>`}).join(''):'<div class="empty-state">Aún no hay chats. ¡Empieza uno!</div>'}
     catch(e){toast(e.message)}
   }
   async function openChat(chat){
     activeChat=chat;document.querySelector('#chat-placeholder').classList.add('hidden');document.querySelector('#conversation').classList.remove('hidden');
-    setText('#conversation-title',chat.title||'Conversación familiar');setText('#conversation-subtitle',chat.type==='group'?'Grupo familiar':'Chat individual');
+    const people=Array.isArray(chat.participants)?chat.participants:[];const person=people[0];const title=chat.type==='direct'?(person?.display_name||person?.username||chat.title||'Conversación'):(chat.title||people.map(p=>p.display_name||p.username).filter(Boolean).join(', ')||'Grupo familiar');setText('#conversation-title',title);setText('#conversation-subtitle',chat.type==='direct'?(person?.username?'@'+person.username:'Conversación privada'):(people.length+' participantes'));
     socket?.emit('chat:join',chat.id);await loadMessages();
     list.querySelectorAll('.chat-item').forEach(el=>el.classList.toggle('active',el.dataset.chatId===chat.id));
   }
