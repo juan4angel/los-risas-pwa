@@ -62,6 +62,18 @@ export async function createChat(req, res, next) {
   }
 }
 
+
+export async function markChatRead(req, res, next) {
+  try {
+    const { rows } = await query(
+      'UPDATE chat_members SET last_read_at=NOW() WHERE chat_id=$1 AND user_id=$2 RETURNING chat_id',
+      [req.params.id, req.user.id]
+    );
+    if (!rows[0]) return res.status(403).json({ error: 'No perteneces a este chat.' });
+    return res.json({ ok: true, readAt: new Date().toISOString() });
+  } catch (error) { return next(error); }
+}
+
 export async function getMessages(req, res, next) {
   try {
     if (!(await isMember(req.params.id, req.user.id))) return res.status(403).json({ error: 'No perteneces a este chat.' });
