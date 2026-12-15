@@ -3,7 +3,7 @@ import { query } from '../config/database.js';
 export async function listUsers(req, res, next) {
   try {
     const { rows } = await query(
-      `SELECT id,username,display_name,role,avatar_url,last_seen_at,created_at
+      `SELECT id,username,display_name,role,avatar_url,phone,last_seen_at,created_at
        FROM users WHERE is_active=true ORDER BY display_name`);
     res.json({ users: rows });
   } catch (e) { next(e); }
