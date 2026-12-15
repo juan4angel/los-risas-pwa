@@ -20,6 +20,13 @@ function validateAccount({ username, displayName, password }) {
   return { username: cleanUsername, displayName: cleanDisplayName };
 }
 
+export async function setupStatus(_req, res, next) {
+  try {
+    const { rows } = await query('SELECT EXISTS(SELECT 1 FROM users) AS has_users');
+    return res.json({ canCreateFamily: !rows[0].has_users });
+  } catch (error) { return next(error); }
+}
+
 export async function bootstrap(req, res, next) {
   const client = await pool.connect();
   try {
