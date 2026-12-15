@@ -1,5 +1,14 @@
 # Los Risas
 
+<details>
+<summary>Acceso a la aplicación publicada</summary>
+
+**Abrir Los Risas:** https://los-risas-familia-2xzf.onrender.com
+
+**Instalar en Android:** abre el enlace en Google Chrome, pulsa ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio» si aparece la opción. La instalación se ofrece desde la web publicada; no es un APK ni un archivo descargable dentro del repositorio.
+
+</details>
+
 Red social privada para una familia. Aplicación web progresiva (PWA) en español, con frontend responsive, backend Node.js/Express, PostgreSQL, Socket.IO y señalización WebRTC.
 
 ## Funciones incluidas
@@ -60,4 +69,3 @@ Los archivos se asocian al chat, recuerdo o momento donde se publican. Las desca
 - Las encuestas con opciones y votos no están habilitadas en la interfaz.
 - No hay cifrado de extremo a extremo, notificaciones push, árbol genealógico ni moderación avanzada.
 - El modo offline conserva la carcasa de la aplicación; chats, archivos y datos necesitan conexión.
-- El despliegue de producción y la conexión a una base de datos real todavía deben configurarse y probarse.
