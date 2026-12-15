@@ -8,13 +8,28 @@ export async function listUsers(req, res, next) {
     res.json({ users: rows });
   } catch (e) { next(e); }
 }
+
 export async function updateProfile(req, res, next) {
   try {
     const displayName = String(req.body.displayName || '').trim().slice(0, 60);
+    const avatarFileId = req.body.avatarFileId ? String(req.body.avatarFileId) : null;
     if (!displayName) return res.status(400).json({ error: 'El nombre no puede estar vacío.' });
-    const { rows } = await query(
-      'UPDATE users SET display_name=$1 WHERE id=$2 RETURNING id,username,display_name,role,avatar_url',
-      [displayName, req.user.id]);
+    if (avatarFileId) {
+      const file = await query(
+        `SELECT id FROM files
+         WHERE id=$1 AND owner_id=$2 AND mime_type IN ('image/jpeg','image/png','image/webp','image/gif')`,
+        [avatarFileId, req.user.id]
+      );
+      if (!file.rows[0]) return res.status(400).json({ error: 'La foto no es válida o no pertenece a tu cuenta.' });
+    }
+    const avatarUrl = avatarFileId ? `/api/files/${avatarFileId}` : undefined;
+    const { rows } = avatarUrl
+      ? await query(
+          'UPDATE users SET display_name=$1,avatar_url=$2 WHERE id=$3 RETURNING id,username,display_name,role,avatar_url',
+          [displayName, avatarUrl, req.user.id])
+      : await query(
+          'UPDATE users SET display_name=$1 WHERE id=$2 RETURNING id,username,display_name,role,avatar_url',
+          [displayName, req.user.id]);
     res.json({ user: rows[0] });
   } catch (e) { next(e); }
 }
