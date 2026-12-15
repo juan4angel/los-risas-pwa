@@ -40,3 +40,6 @@ body.dark-mode .chat-filter{background:#29434a;color:#d4e4df}body.dark-mode .cha
 body.dark-mode .wa-chat-row{border-color:#345057}body.dark-mode .wa-chat-row.active{background:#29434a}
 body.dark-mode .chat-list-panel .search-wrap input{background:#14272c;color:#edf5f2}
 body.dark-mode .chat-preview-line small{color:#a9bfbd}body.dark-mode .saved-summary{border-color:#345057}
+
+.message-status.sent{color:#8a9995}.message-status.read{color:#1688ce}
+@media(max-width:680px){#chat-back{display:inline-grid;place-items:center;flex:none;margin-right:8px}.conversation-head>div{flex:1;min-width:0}}
