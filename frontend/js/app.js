@@ -131,17 +131,19 @@ async function setupFamily(){
     const data=Object.fromEntries(new FormData(e.currentTarget));
     try{
       const result=await api('/invitations',json('POST',data));
-      const phone=result.phone.replace(/\D/g,'');
-      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+location.origin+'/login.html?invite='+encodeURIComponent(result.code)+'. El código ya aparecerá rellenado. Crea tu usuario y contraseña para entrar. La invitación caduca en '+result.expiresInDays+' días.';
-      const link=document.createElement('a');
-      link.className='button button-primary full';
-      link.href='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
-      link.target='_blank';link.rel='noopener';link.textContent='Enviar invitación por WhatsApp';
+      const inviteUrl=location.origin+'/login.html?invite='+encodeURIComponent(result.code);
+      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+inviteUrl+'. El código ya aparecerá rellenado. Crea tu propio usuario y contraseña para entrar. La invitación caduca en '+result.expiresInDays+' días.';
       const resultBox=document.querySelector('#invite-result');
       resultBox.replaceChildren();
-      const note=document.createElement('p');note.textContent='Invitación preparada para '+result.phone+'. WhatsApp se abrirá para que tú envíes el mensaje.';
-      resultBox.append(note,link);
-      toast('Invitación preparada');
+      const note=document.createElement('p');note.textContent='Código de invitación: '+result.code;
+      const url=document.createElement('p');url.className='tiny';url.textContent=inviteUrl;
+      const copy=document.createElement('button');copy.type='button';copy.className='button button-secondary full';copy.textContent='Copiar enlace de invitación';
+      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(inviteUrl);toast('Enlace copiado. Ya puedes enviarlo.')}catch{toast('Mantén pulsado el enlace para copiarlo.')}});
+      const share=document.createElement('button');share.type='button';share.className='button button-primary full';share.textContent='Compartir invitación';
+      share.addEventListener('click',async()=>{if(navigator.share){try{await navigator.share({title:'Invitación a Los Risas',text:message,url:inviteUrl})}catch{}}else if(result.phone){const phone=result.phone.replace(/\\D/g,'');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener')}else{try{await navigator.clipboard.writeText(message);toast('Invitación copiada para compartir.')}catch{toast('Copia el enlace para compartirlo.')}}});
+      resultBox.append(note,url,copy,share);
+      if(result.phone){const whatsapp=document.createElement('a');whatsapp.className='button button-secondary full';whatsapp.href='https://wa.me/'+result.phone.replace(/\\D/g,'')+'?text='+encodeURIComponent(message);whatsapp.target='_blank';whatsapp.rel='noopener';whatsapp.textContent='Enviar directamente por WhatsApp';resultBox.append(whatsapp)}
+      toast('Invitación creada');
     }catch(err){toast(err.message)}
   });
   document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
