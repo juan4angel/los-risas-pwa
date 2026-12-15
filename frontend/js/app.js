@@ -132,7 +132,7 @@ async function setupAdmin(){
     document.querySelectorAll('[data-role-user]').forEach(sel=>{sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;sel.addEventListener('change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}})});
   }catch(error){toast(error.message)}
 }
-let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[];
+let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false;
 async function setupCalls(){
   const target=document.querySelector('#call-target');
   const {users}=await api('/users');
@@ -154,11 +154,9 @@ async function setupCalls(){
     accept.onclick=()=>acceptIncoming(payload);
   });
   socket?.on('call:accepted',async payload=>{
-    if(!activeCall||payload.callId!==activeCall.id||!peer)return;
-    try{
-      const offer=await peer.createOffer();await peer.setLocalDescription(offer);
-      socket.emit('call:signal',{callId:activeCall.id,targetUserId:callTarget,signal:{description:peer.localDescription}});
-    }catch(error){toast(`No se pudo iniciar la llamada: ${error.message}`)}
+    if(!activeCall||payload.callId!==activeCall.id)return;
+    if(!peer){pendingAccepted=true;return;}
+    await sendCallOffer();
   });
   socket?.on('call:signal',async payload=>{
     if(!activeCall||payload.callId!==activeCall.id)return;
@@ -199,31 +197,49 @@ async function configurePeer(targetUserId){
   document.querySelector('#local-video').srcObject=localStream;
   document.querySelector('#end-call').classList.remove('hidden');
 }
+async function sendCallOffer(){
+  if(!activeCall||!peer)return;
+  try{
+    const offer=await peer.createOffer();await peer.setLocalDescription(offer);
+    socket?.emit('call:signal',{callId:activeCall.id,targetUserId:callTarget,signal:{description:peer.localDescription}});
+  }catch(error){toast(`No se pudo iniciar la llamada: ${error.message}`)}
+}
 async function startCall(targetUserId,type){
   if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw new Error('Este navegador no permite llamadas WebRTC o necesita HTTPS.');
-  callType=type;callTarget=targetUserId;
+  callType=type;callTarget=targetUserId;pendingAccepted=false;
   const {call}=await api('/calls',json('POST',{targetUserId,type}));
   activeCall=call;socket?.emit('call:join',call.id);
-  await configurePeer(targetUserId);
-  setText('#call-status','Llamando… espera a que respondan.');
-  await refreshCallHistory();
+  try{
+    await configurePeer(targetUserId);
+    if(pendingAccepted){pendingAccepted=false;await sendCallOffer();}
+    setText('#call-status','Llamando… espera a que respondan.');
+    await refreshCallHistory();
+  }catch(error){
+    try{await api(`/calls/${call.id}/end`,{method:'POST'});}catch{}
+    finishLocalCall('No se pudo iniciar la llamada.');
+    throw error;
+  }
 }
 async function acceptIncoming(payload){
   try{
     if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw new Error('Las llamadas necesitan un navegador compatible y HTTPS.');
-    const {call}=await api(`/calls/${payload.callId}/accept`,{method:'POST'});
-    activeCall=call;callTarget=payload.fromUserId;callType=payload.type;
-    socket?.emit('call:join',call.id);
+    // Prepara el audio/vídeo antes de aceptar para no perder la oferta del otro móvil.
+    activeCall={id:payload.callId};callTarget=payload.fromUserId;callType=payload.type;pendingAccepted=false;
     await configurePeer(payload.fromUserId);
+    const {call}=await api(`/calls/${payload.callId}/accept`,{method:'POST'});
+    activeCall=call;socket?.emit('call:join',call.id);
     const accept=document.querySelector('#accept-call');accept?.classList.add('hidden');
     setText('#call-status','Conectando llamada…');
-  }catch(error){toast(error.message)}
+  }catch(error){
+    if(activeCall){try{await api(`/calls/${activeCall.id}/end`,{method:'POST'});}catch{} finishLocalCall('No se pudo aceptar la llamada.');}
+    toast(error.message);
+  }
 }
 function finishLocalCall(message){
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
   document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
-  activeCall=null;pendingOffer=null;iceQueue=[];setText('#call-status',message);refreshCallHistory();
+  activeCall=null;pendingOffer=null;iceQueue=[];pendingAccepted=false;setText('#call-status',message);refreshCallHistory();
 }
 async function endCall(){
   if(activeCall){try{await api(`/calls/${activeCall.id}/end`,{method:'POST'})}catch{}}
