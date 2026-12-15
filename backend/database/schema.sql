@@ -147,3 +147,17 @@ DO $$ BEGIN
     ALTER TABLE files ADD CONSTRAINT files_size_check CHECK (size_bytes > 0);
   END IF;
 END $$;
+
+
+-- Defensa en profundidad: el acceso de la aplicación se realiza desde el backend privado.
+-- La API pública de Supabase no debe poder leer ni modificar los datos familiares.
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chat_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.memories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.states ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.calls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.call_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
