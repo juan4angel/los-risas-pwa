@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool, query } from '../config/database.js';
 import { publicUser, verifyCredentials } from '../services/auth.service.js';
 import { signAccessToken, sessionCookieOptions } from '../middleware/authenticate.js';
+import { env } from '../config/env.js';
 
 function validateAccount({ username, displayName, password }) {
   const cleanUsername = String(username || '').trim().toLowerCase();
