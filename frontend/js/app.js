@@ -100,6 +100,8 @@ async function setupChats(){
   socket?.on('message:updated',()=>loadMessages().catch(()=>{}));
   socket?.on('message:deleted',()=>loadMessages().catch(()=>{}));
   await refresh();
+  // En móvil, abre automáticamente el primer chat disponible para mostrar el cuadro de escritura.
+  if (!activeChat && chats.length) await openChat(chats[0]);
 }
 async function setupStates(){
   const list=document.querySelector('#states-list');
