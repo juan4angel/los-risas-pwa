@@ -13,8 +13,7 @@ export const env = {
   dbSsl: process.env.DB_SSL === 'true',
   dbPoolMax: number(process.env.DB_POOL_MAX, 10),
   jwtSecret: process.env.JWT_SECRET || '',
-  jwtAccessExpires: process.env.JWT_ACCESS_EXPIRES || '15m',
-  jwtRefreshExpires: process.env.JWT_REFRESH_EXPIRES || '7d',
+  sessionDays: number(process.env.SESSION_DAYS, 365),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
@@ -24,7 +23,7 @@ export const env = {
   storageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'losrisas',
   maxFileSize: number(process.env.MAX_FILE_SIZE_MB, 50) * 1024 * 1024,
   rateLimitWindowMs: number(process.env.RATE_LIMIT_WINDOW_MS, 900000),
-  rateLimitMax: number(process.env.RATE_LIMIT_MAX_REQUESTS, 100),
+  rateLimitMax: number(process.env.RATE_LIMIT_MAX_REQUESTS, 600),
   loginRateLimitMax: number(process.env.LOGIN_RATE_LIMIT_MAX, 10),
   stunServer: process.env.STUN_SERVER || 'stun:stun.l.google.com:19302',
   turnServerUrl: process.env.TURN_SERVER_URL || '',
@@ -35,8 +34,8 @@ export const env = {
   lolaEnabled: process.env.LOLA_ENABLED === 'true'
 };
 
-if (env.nodeEnv === 'production' && env.jwtSecret.length < 48) {
-  throw new Error('JWT_SECRET debe tener al menos 48 caracteres en producción.');
+if (env.nodeEnv === 'production' && env.jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET debe tener al menos 32 caracteres en producción.');
 }
 if (!env.jwtSecret) {
   console.warn('AVISO: configura JWT_SECRET en .env antes de publicar.');
