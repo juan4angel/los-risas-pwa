@@ -35,7 +35,7 @@ export async function createChat(req, res, next) {
          JOIN chat_members cm ON cm.chat_id = c.id
          WHERE c.type = 'direct'
          GROUP BY c.id
-         HAVING COUNT(*) = 2 AND COUNT(*) FILTER (WHERE cm.user_id = ANY($1::text[])) = 2
+         HAVING COUNT(*) = 2 AND COUNT(*) FILTER (WHERE cm.user_id = ANY($1)) = 2
          LIMIT 1`,
         [members]
       );
