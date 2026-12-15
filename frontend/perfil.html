@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b87"><meta name="description" content="Edita tu perfil de Los Risas.">
+<title>Mi perfil · Los Risas</title><link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/assets/icons/icon-192.png">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/layout.css"><link rel="stylesheet" href="/css/responsive.css">
+<style>
+.profile-wrap{max-width:620px;margin:26px auto}.profile-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:var(--shadow)}.profile-photo{width:116px;height:116px;border-radius:50%;object-fit:cover;background:#e6f3ef;border:4px solid #fff;box-shadow:0 5px 22px #1233}.photo-area{display:grid;justify-items:center;gap:12px;margin:16px 0 24px}.photo-placeholder{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:#e5f2ee;font-size:42px}.profile-form{display:grid;gap:16px}.profile-form .button{width:100%}.backlink{display:inline-block;margin-bottom:16px;color:var(--sea);font-weight:700;text-decoration:none}.hint{font-size:.82rem;color:var(--muted)}
+</style></head>
+<body class="auth-page">
+<main class="profile-wrap"><a class="backlink" href="/">← Volver a Los Risas</a>
+<section class="profile-card"><p class="eyebrow">TU CUENTA FAMILIAR</p><h1>Mi perfil</h1><p class="muted">Personaliza cómo te verá tu familia.</p>
+<div class="photo-area"><img id="avatar" class="profile-photo" alt="Tu foto de perfil" hidden><div id="avatar-placeholder" class="photo-placeholder">👤</div><label class="button button-secondary" for="photo">📷 Elegir foto</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><span class="hint">JPG, PNG, WEBP o GIF. Máximo 50 MB.</span></div>
+<form id="profile-form" class="profile-form"><label>Nombre que verá tu familia<input id="display-name" name="displayName" maxlength="60" required></label><label>Nombre de usuario<input id="username" disabled></label><label>Tipo de cuenta<input id="role" disabled></label><button class="button button-primary" type="submit">Guardar cambios</button></form>
+<p id="status" class="form-error" role="status"></p></section></main>
+<script type="module" src="/js/profile.js"></script></body></html>
