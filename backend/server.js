@@ -15,6 +15,9 @@ import { configureSocket } from './socket/index.js';
 import { ensureStorageBucket } from './config/storage.js';
 import { notFound, errorHandler } from './middleware/error-handler.js';
 
+// Migración aditiva y segura para contadores de mensajes no leídos.
+await pool.query('ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW()');
+
 const app = express();
 const server = http.createServer(app);
 const io = configureSocket(server);
