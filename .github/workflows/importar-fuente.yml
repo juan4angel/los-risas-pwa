@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'import/los-risas.zip.b64'
+      - 'import/part-*.b64'
 permissions:
   contents: write
 jobs:
@@ -18,8 +18,8 @@ jobs:
       - name: Extraer proyecto
         run: |
           set -euo pipefail
-          test -f import/los-risas.zip.b64
-          base64 -d import/los-risas.zip.b64 > /tmp/los-risas.zip
+          test -f import/part-00.b64
+          cat import/part-*.b64 | base64 -d > /tmp/los-risas.zip
           unzip -t /tmp/los-risas.zip
           mkdir -p /tmp/los-risas-src
           unzip -q /tmp/los-risas.zip -d /tmp/los-risas-src
