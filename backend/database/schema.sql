@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   role VARCHAR(20) NOT NULL DEFAULT 'familiar'
     CHECK (role IN ('fundador','administrador','familiar','infantil')),
   avatar_url TEXT,
+  phone VARCHAR(20),
   invitation_id UUID,
   settings JSONB NOT NULL DEFAULT '{"darkMode":false,"reduceMotion":false,"grandmaMode":false}'::jsonb,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS invitations (
   code_hash CHAR(64) NOT NULL UNIQUE,
   role VARCHAR(20) NOT NULL DEFAULT 'familiar'
     CHECK (role IN ('administrador','familiar','infantil')),
+  phone VARCHAR(20) NOT NULL,
   created_by UUID NOT NULL REFERENCES users(id),
   used_by UUID REFERENCES users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -113,6 +115,8 @@ CREATE TABLE IF NOT EXISTS files (
 );
 
 -- Actualiza instalaciones anteriores sin borrar archivos ni contenido.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE public.invitations ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
 ALTER TABLE files ADD COLUMN IF NOT EXISTS chat_id UUID REFERENCES chats(id) ON DELETE CASCADE;
 ALTER TABLE files ADD COLUMN IF NOT EXISTS memory_id UUID REFERENCES memories(id) ON DELETE CASCADE;
 ALTER TABLE files ADD COLUMN IF NOT EXISTS state_id UUID REFERENCES states(id) ON DELETE CASCADE;
