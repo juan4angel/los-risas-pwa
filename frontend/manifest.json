@@ -4,7 +4,7 @@
   "short_name": "LosRisas",
   "description": "La red social privada de tu familia.",
   "lang": "es",
-  "start_url": "/",
+  "start_url": "/chats.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
