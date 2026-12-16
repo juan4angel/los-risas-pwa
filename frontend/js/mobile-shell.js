@@ -7,6 +7,7 @@ function installShell(){
  const isMain=['inicio','chats','estados','llamadas'].includes(page);if(!isMain)return;
  const title=page==='chats'?document.querySelector('.wa-chat-titlebar'):null;
  const header=title||(()=>{let h=app.querySelector('.wa-page-header');if(!h){h=document.createElement('header');h.className='wa-page-header';h.innerHTML='<h1>Los Risas</h1>';const layout=app.querySelector('.app-layout');app.insertBefore(h,layout||app.firstChild)}return h})();
+ if(page==='chats'){const heading=header.querySelector('h1');if(heading)heading.textContent='Los Risas';const eyebrow=header.querySelector('.eyebrow');if(eyebrow)eyebrow.remove();}
  if(!header.querySelector('.wa-header-actions')){
   const actions=document.createElement('div');actions.className='wa-header-actions';
   if(page==='chats'){const search=document.createElement('button');search.className='wa-menu-button';search.type='button';search.textContent='⌕';search.setAttribute('aria-label','Buscar');search.onclick=()=>document.querySelector('#chat-search')?.focus();actions.append(search)}
@@ -58,6 +59,18 @@ async function settingsPage(){
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 applyTheme();installShell();
+window.__losRisasHandleBack=()=>{
+ const page=document.body.dataset.page;
+ const menu=document.querySelector('.wa-overflow-menu:not([hidden])');
+ if(menu){menu.hidden=true;return true;}
+ if(page==='chats'){
+  const layout=document.querySelector('.wa-chat-app');
+  if(layout?.classList.contains('chat-open')){document.querySelector('#back-to-chats')?.click();return true;}
+  return false;
+ }
+ if(['estados','llamadas','inicio','ajustes','perfil','familia','admin'].includes(page)){location.replace('/chats.html');return true;}
+ return false;
+};
 api('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});
 if(page==='ajustes')settingsPage();
 if(page!=='llamadas'&&window.io){const callSocket=window.io();callSocket.on('call:incoming',payload=>{localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));const who=payload.fromName||'Un familiar';const kind=payload.type==='video'?'videollamada':'llamada de voz';window.AndroidBridge?.showNotification('Llamada entrante · Los Risas',who+' te está llamando ('+kind+').','/llamadas.html');window.AndroidBridge?.startCallToneAndVibrate();});}
