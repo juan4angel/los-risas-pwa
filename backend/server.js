@@ -91,6 +91,9 @@ app.use(errorHandler);
 async function start() {
   await pool.query('SELECT 1');
   await pool.query('ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS hidden_at TIMESTAMPTZ');
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT');
+  await pool.query(`CREATE TABLE IF NOT EXISTS pin_access_requests (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash CHAR(64) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','completed','expired')), expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '15 minutes'), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), handled_by UUID REFERENCES users(id), handled_at TIMESTAMPTZ)`);
+  await pool.query('CREATE INDEX IF NOT EXISTS pin_access_requests_pending_idx ON pin_access_requests(status,created_at DESC)');
   if (env.nodeEnv === 'production') await ensureStorageBucket();
   server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
