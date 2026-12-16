@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { allowRoles } from '../middleware/authorize.js';
+import { allowRoles, requireApproved } from '../middleware/authorize.js';
 import * as auth from '../controllers/auth.controller.js';
 import * as invitations from '../controllers/invitations.controller.js';
 import * as users from '../controllers/users.controller.js';
@@ -37,6 +37,7 @@ router.post('/auth/logout', auth.logout);
 router.get('/auth/me', authenticate, auth.me);
 
 router.use(authenticate);
+router.use(requireApproved);
 router.get('/users', users.listUsers);
 router.patch('/users/me', users.updateProfile);
 router.patch('/users/:id/role', allowRoles('fundador', 'administrador'), users.updateRole);
@@ -66,6 +67,8 @@ router.get('/lola/search', lola.searchLola);
 router.get('/lola/chats/:chatId/summary', lola.summarizeChat);
 router.post('/uploads', upload.single('file'), uploads.uploadFile);
 router.get('/files/:id', uploads.downloadFile);
+router.get('/admin/pending-users', allowRoles('fundador'), admin.pendingUsers);
+router.patch('/admin/users/:id/approve', allowRoles('fundador'), admin.approveUser);
 router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.dashboard);
 
 export default router;
