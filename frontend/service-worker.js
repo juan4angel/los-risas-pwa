@@ -55,8 +55,10 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
-      if ('navigate' in client) await client.navigate(targetUrl);
-      return client.focus();
+      try {
+        if ('navigate' in client) await client.navigate(targetUrl);
+        return await client.focus();
+      } catch {}
     }
     return self.clients.openWindow(targetUrl);
   })());
