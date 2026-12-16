@@ -136,9 +136,10 @@ export async function quickNameLogin(req,res,next) {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(hashtext('los-risas-individual-pin'))");
     const existing=await client.query(
-      'SELECT * FROM users WHERE lower(trim(display_name))=lower($1) ORDER BY created_at ASC LIMIT 1 FOR UPDATE',
+      'SELECT * FROM users WHERE lower(trim(display_name))=lower($1) ORDER BY created_at ASC FOR UPDATE',
       [displayName]
     );
+    if(existing.rows.length>1){await client.query('ROLLBACK');return res.status(409).json({error:'Hay varios familiares con ese nombre. Pide al Fundador que los diferencie antes de iniciar sesión.'});}
     let user=existing.rows[0];
     if(user) {
       if(!user.is_active){await client.query('ROLLBACK');return res.status(403).json({error:'Esta cuenta familiar está desactivada.'});}
@@ -175,9 +176,10 @@ export async function requestPinAccess(req,res,next) {
     return res.status(400).json({error:'Escribe el nombre exacto de tu cuenta familiar.'});
   try {
     const {rows}=await query(
-      'SELECT id,display_name FROM users WHERE lower(trim(display_name))=lower($1) AND is_active=true ORDER BY created_at ASC LIMIT 1',
+      'SELECT id,display_name FROM users WHERE lower(trim(display_name))=lower($1) AND is_active=true ORDER BY created_at ASC LIMIT 2',
       [displayName]
     );
+    if(rows.length>1)return res.status(409).json({error:'Hay varios familiares con ese nombre. Pide al Fundador que los diferencie antes de recuperar el PIN.'});
     const user=rows[0];
     if(!user)return res.status(404).json({error:'No encontramos ese familiar. Comprueba el nombre o pide al Fundador que te invite.'});
     const token=crypto.randomBytes(32).toString('base64url');
