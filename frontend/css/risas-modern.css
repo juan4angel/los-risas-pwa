@@ -104,3 +104,52 @@ input,textarea,select,.search-wrap,.password-field{
 .admin-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .admin-actions .button{min-height:44px}
 @media(max-width:680px){.admin-member{align-items:stretch;flex-direction:column}.admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-actions .button{width:100%;white-space:normal}.registration-toggle{margin-top:12px}.mobile-nav [data-nav=admin]{position:relative}.mobile-nav .pending-badge{position:absolute;top:0;right:5px}}
+
+/* Modo claro: se activa cuando el usuario no tiene darkMode habilitado. */
+:root{color-scheme:light}
+.dark-mode{color-scheme:dark}
+body:not(.dark-mode){background:#f3f6fb!important;color:#17243a!important}
+body:not(.dark-mode) .topbar{background:#ffffffed!important;border-bottom-color:#dce4ef!important}
+body:not(.dark-mode) .brand,body:not(.dark-mode) h1,body:not(.dark-mode) h2,body:not(.dark-mode) h3,body:not(.dark-mode) strong{color:#17243a!important}
+body:not(.dark-mode) .brand small,body:not(.dark-mode) .muted,body:not(.dark-mode) p{color:#61728b!important}
+body:not(.dark-mode) .sidebar{background:#ffffff;border-right-color:#dce4ef}
+body:not(.dark-mode) .side-nav a{color:#64748b}
+body:not(.dark-mode) .side-nav a.active,body:not(.dark-mode) .side-nav a:hover{background:#e8f2ff;color:#176fc2;box-shadow:inset 0 0 0 1px #c7def8}
+body:not(.dark-mode) .sidebar-note{background:#f1f6fc;color:#61728b;border-color:#dce4ef}
+body:not(.dark-mode) .main-content{color:#17243a}
+body:not(.dark-mode) .surface-card,body:not(.dark-mode) .stat-card,body:not(.dark-mode) .call-card,body:not(.dark-mode) .lola-panel,body:not(.dark-mode) .memory-card,body:not(.dark-mode) .family-card,body:not(.dark-mode) .state-card,body:not(.dark-mode) .chat-layout,body:not(.dark-mode) .auth-card{background:#ffffff!important;border-color:#dce4ef!important;color:#17243a!important;box-shadow:0 12px 30px #1c355512!important}
+body:not(.dark-mode) .hero-panel{background:linear-gradient(125deg,#e6f2ff,#f8fbff)!important;border-color:#cfe1f6;color:#17243a}
+body:not(.dark-mode) .hero-panel p:not(.eyebrow){color:#53677f}
+body:not(.dark-mode) .floating-note{background:#ffffff;color:#41566f;border-color:#dce4ef}
+body:not(.dark-mode) input,body:not(.dark-mode) textarea,body:not(.dark-mode) select{background:#ffffff!important;color:#17243a!important;border-color:#d5dfeb!important}
+body:not(.dark-mode) input::placeholder,body:not(.dark-mode) textarea::placeholder{color:#91a0b4}
+body:not(.dark-mode) .button-quiet{color:#52657e!important}
+body:not(.dark-mode) .chat-list-panel,body:not(.dark-mode) .chat-list-panel .search-wrap{background:#ffffff!important;border-color:#dce4ef!important}
+body:not(.dark-mode) .chat-filter{background:#edf2f8!important;color:#52657e!important}
+body:not(.dark-mode) .chat-filter.active{background:#dff7ed!important;color:#087c58!important}
+body:not(.dark-mode) .wa-chat-row{border-color:#e4eaf2!important}
+body:not(.dark-mode) .wa-chat-row.active,body:not(.dark-mode) .wa-chat-row:hover{background:#eff6ff!important}
+body:not(.dark-mode) .chat-name-line strong{color:#17243a!important}
+body:not(.dark-mode) .chat-name-line time,body:not(.dark-mode) .chat-preview-line small{color:#6b7b91}
+body:not(.dark-mode) .conversation-panel{background:#f7f9fc}
+body:not(.dark-mode) .conversation-head{background:#ffffff;border-color:#dce4ef}
+body:not(.dark-mode) .message-list{background:#f0f4f9!important}
+body:not(.dark-mode) .message{background:#ffffff!important;color:#26364b;border-color:#e0e7f0;box-shadow:0 5px 16px #1b35500d!important}
+body:not(.dark-mode) .message strong{color:#2369a9}
+body:not(.dark-mode) .message.mine{background:#dff7ed!important;color:#174b3b;border-color:#c3e9da!important}
+body:not(.dark-mode) .message small{color:#718096}
+body:not(.dark-mode) .message-composer{background:#ffffff;border-color:#dce4ef}
+body:not(.dark-mode) .message-composer input{background:#f5f8fc!important}
+body:not(.dark-mode) .mobile-nav{background:#ffffffed!important;border-color:#dce4ef!important}
+body:not(.dark-mode) .mobile-nav a{color:#64748b}
+body:not(.dark-mode) .mobile-nav a.active{color:#1674c7}
+body:not(.dark-mode) .empty-state{background:#f8fafc!important;color:#64748b!important;border-color:#d5dfeb!important}
+body:not(.dark-mode) .dialog{background:#ffffff;color:#17243a;border-color:#dce4ef}
+body:not(.dark-mode) .dialog label{color:#41566f}
+body:not(.dark-mode) .toast{background:#173d59;color:#ffffff;border-color:#39719b}
+body:not(.dark-mode) .registration-toggle{background:#ffffff;color:#17243a;border-color:#d5dfeb}
+body:not(.dark-mode) .auth-page{background:radial-gradient(ellipse at 70% 10%,#dceeff,transparent 42%),#f3f6fb!important}
+body:not(.dark-mode) .auth-card p{color:#61728b}
+body:not(.dark-mode) .auth-tabs{background:#edf2f8}
+body:not(.dark-mode) .tab.active{background:#dcecff;color:#176fc2}
+body:not(.dark-mode) .profile-card{background:#ffffff!important;color:#17243a!important;border-color:#dce4ef!important}
