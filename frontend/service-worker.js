@@ -1,4 +1,4 @@
-const CACHE = 'los-risas-shell-v4';
+const CACHE = 'los-risas-shell-v5';
 const SHELL = [
   '/', '/login.html', '/chats.html', '/llamadas.html', '/estados.html',
   '/recuerdos.html', '/familia.html', '/perfil.html', '/manifest.json',
@@ -25,6 +25,39 @@ function offlinePage() {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
   });
 }
+
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let payload = {};
+    try { payload = event.data ? event.data.json() : {}; } catch {}
+    const title = payload.title || 'Los Risas';
+    const options = {
+      body: payload.body || 'Tienes un mensaje nuevo.',
+      icon: '/assets/icons/icon-192.png',
+      badge: '/assets/icons/icon-192.png',
+      vibrate: [180, 90, 180],
+      tag: payload.chatId ? 'los-risas-chat-' + payload.chatId : 'los-risas-message',
+      renotify: true,
+      data: { url: payload.url || '/chats.html', chatId: payload.chatId || null }
+    };
+    await self.registration.showNotification(title, options);
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL(event.notification.data?.url || '/chats.html', self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
+});
 
 self.addEventListener('fetch', event => {
   const request = event.request;
