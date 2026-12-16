@@ -60,7 +60,7 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 applyTheme();installShell();
 api('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});
 if(page==='ajustes')settingsPage();
-if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{
+if(window.io){const s=window.io();s.on('message:new',m=>{
  const soundOn=localStorage.getItem('losrisas_sound')!=='off',vibrateOn=localStorage.getItem('losrisas_vibrate')!=='off';
  const message=m.body||'Nuevo mensaje familiar',url='/chats.html';
  if(window.AndroidBridge){
