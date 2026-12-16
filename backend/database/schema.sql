@@ -195,5 +195,5 @@ CREATE TABLE IF NOT EXISTS family_settings (
   updated_by UUID REFERENCES users(id)
 );
 INSERT INTO family_settings(setting_key,setting_value)
-VALUES('registration_open','true'::jsonb)
+VALUES('registration_open','false'::jsonb)
 ON CONFLICT(setting_key) DO NOTHING;
