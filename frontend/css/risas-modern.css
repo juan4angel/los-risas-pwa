@@ -245,3 +245,12 @@ body[data-page="chats"] .wa-chat-app{display:grid;grid-template-columns:minmax(3
 @media(max-height:520px) and (max-width:767px){.wa-chat-titlebar{padding:8px 14px}.wa-chat-titlebar h1{font-size:1.2rem}.wa-search{height:38px;margin-bottom:7px}.wa-filters{padding-bottom:7px}.wa-chat-row{min-height:62px;padding:8px 12px}.wa-avatar{width:42px;height:42px;flex-basis:42px}.wa-conversation-head{height:54px}.wa-composer{padding-top:5px;padding-bottom:5px}}
 
 .wa-star-toggle{border:0;background:transparent;color:#8696a0;padding:2px 4px;font-size:1rem;line-height:1;cursor:pointer}.wa-star-toggle.is-saved{color:#f5c451}.wa-star-toggle:focus-visible,.wa-send:focus-visible,.wa-new-chat:focus-visible{outline:2px solid #53bdeb;outline-offset:2px}
+
+
+/* Aviso discreto para activar Web Push */
+.push-optin{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 15px;border:1px solid rgba(37,180,145,.24);border-radius:16px;background:rgba(22,107,135,.10);color:var(--text,#e8f4f4)}
+.push-optin p{margin:4px 0 0;font-size:.82rem;opacity:.78}
+.push-optin .button{flex:0 0 auto;min-height:42px}
+#push-status[data-state="active"]{color:#2da77e}
+#push-status[data-state="blocked"],#push-status[data-state="error"]{color:#d58b55}
+@media(max-width:520px){.push-optin{align-items:flex-start;flex-direction:column}.push-optin .button{width:100%}}
