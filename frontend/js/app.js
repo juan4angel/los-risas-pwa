@@ -131,6 +131,17 @@ async function setupChats(){
     catch(error){toast(error.message)}
     finally{refreshing=false;}
   }
+  async function hideChat(chat){
+    if(!chat||!confirm('¿Ocultar esta conversación de tu lista? No se borrarán los mensajes ni afectará a los demás participantes.'))return;
+    try{
+      await api('/chats/'+encodeURIComponent(chat.id)+'/hide',json('PATCH',{}));
+      socket?.emit('chat:leave',chat.id);
+      if(activeChat?.id===chat.id){activeChat=null;layout.classList.remove('chat-open');document.querySelector('#conversation').classList.add('hidden');document.querySelector('#chat-placeholder').classList.remove('hidden');}
+      document.querySelector('#chat-menu')?.classList.add('hidden');
+      await refreshChats();
+      toast('Conversación ocultada. Volverá a aparecer cuando recibas un mensaje.');
+    }catch(error){toast(error.message)}
+  }
   list.addEventListener('keydown',e=>{const row=e.target.closest('[data-chat-id]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
   list.addEventListener('click',e=>{const save=e.target.closest('[data-save-chat]');if(save){e.stopPropagation();const id=save.dataset.saveChat,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');return;}const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
   contacts.addEventListener('click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
