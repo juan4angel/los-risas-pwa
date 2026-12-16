@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../frontend/js/app.js', import.meta.url), 'utf8');
 const mobileCss = readFileSync(new URL('../frontend/css/mobile-whatsapp.css', import.meta.url), 'utf8');
 const serviceWorker = readFileSync(new URL('../frontend/service-worker.js', import.meta.url), 'utf8');
+const mobileShell = readFileSync(new URL('../frontend/js/mobile-shell.js', import.meta.url), 'utf8');
 
 test('frontend guards event listeners for optional or removed DOM elements', () => {
   assert.match(app, /function safeOn\(element,event,handler,options\)/);
@@ -25,4 +26,10 @@ test('mobile navigation keeps Chats, Moments and Calls in three equal columns', 
 
 test('service worker cache is bumped so installed PWAs receive the corrected scripts', () => {
   assert.match(serviceWorker, /los-risas-shell-v9/);
+});
+
+test('floating plus loads family members before opening the new-chat dialog', () => {
+  assert.match(mobileShell, /api\('\/users'\)/);
+  assert.match(mobileShell, /api\('\/auth\/me'\)/);
+  assert.match(mobileShell, /dialog\.showModal\(\)/);
 });
