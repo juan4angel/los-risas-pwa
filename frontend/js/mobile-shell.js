@@ -28,12 +28,42 @@ async function settingsPage(){
  let user={displayName:'Tu familia',username:''};try{const r=await api('/auth/me');user=r.user}catch{}
  const theme=localStorage.getItem('losrisas_theme')||'dark',sound=localStorage.getItem('losrisas_sound')!=='off',vibrate=localStorage.getItem('losrisas_vibrate')!=='off',tone=localStorage.getItem('losrisas_tone')||'Clásico Pop';
  root.innerHTML='<header class="settings-head"><a href="/chats.html" aria-label="Volver">←</a><h1>Ajustes</h1></header><section class="settings-profile"><div class="settings-avatar">'+(user.displayName||'😄').trim().slice(0,1).toUpperCase()+'</div><div><strong>'+esc(user.displayName||'Familia')+'</strong><small>Cuenta familiar · @'+esc(user.username||'')+'</small></div></section><h2>Chats</h2><section class="settings-card"><label>Tema de la interfaz<select id="setting-theme"><option value="dark" '+(theme==='dark'?'selected':'')+'>Modo oscuro</option><option value="light" '+(theme==='light'?'selected':'')+'>Modo claro / blanco</option></select></label></section><h2>Notificaciones, sonido y vibración</h2><section class="settings-card"><label class="setting-switch">Sonido de mensajes<input id="setting-sound" type="checkbox" '+(sound?'checked':'')+'></label><label class="setting-switch">Vibración<input id="setting-vibrate" type="checkbox" '+(vibrate?'checked':'')+'></label><label>Tono de notificación<select id="setting-tone">'+['Clásico Pop','Nota Suave','Campana','Doble Toque','Silencio'].map(x=>'<option '+(x===tone?'selected':'')+'>'+x+'</option>').join('')+'</select></label><button id="test-tone" class="settings-button">▶ Probar tono</button><p id="notification-state" class="settings-muted"></p><button id="notification-permission" class="settings-button">Activar notificaciones</button></section><h2>Cuenta y familia</h2><section class="settings-card settings-links"><a href="/perfil.html">Mi perfil <span>›</span></a><a href="/familia.html">Familia <span>›</span></a><a href="/">Inicio <span>›</span></a><a href="/admin.html" class="admin-only hidden">Administración <span>›</span></a><button id="settings-logout">Cerrar sesión</button></section>';
- const themeSel=root.querySelector('#setting-theme');themeSel.onchange=()=>{localStorage.setItem('losrisas_theme',themeSel.value);applyTheme()};root.querySelector('#setting-sound').onchange=e=>localStorage.setItem('losrisas_sound',e.target.checked?'on':'off');root.querySelector('#setting-vibrate').onchange=e=>localStorage.setItem('losrisas_vibrate',e.target.checked?'on':'off');root.querySelector('#setting-tone').onchange=e=>{localStorage.setItem('losrisas_tone',e.target.value);playTone(e.target.value)};root.querySelector('#test-tone').onclick=()=>playTone(root.querySelector('#setting-tone').value);
- const state=root.querySelector('#notification-state'),btn=root.querySelector('#notification-permission');const refreshPermission=()=>{state.textContent='Estado del navegador: '+(!('Notification'in window)?'no compatible':Notification.permission==='granted'?'permitidas':Notification.permission==='denied'?'bloqueadas en el navegador':'pendientes')};refreshPermission();btn.onclick=async()=>{if(!('Notification'in window)){toast('Este navegador no admite notificaciones');return}const result=await Notification.requestPermission();refreshPermission();if(result==='granted')toast('Notificaciones activadas')};root.querySelector('#settings-logout').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'};
+ const themeSel=root.querySelector('#setting-theme');themeSel.onchange=()=>{localStorage.setItem('losrisas_theme',themeSel.value);applyTheme()};root.querySelector('#setting-sound').onchange=e=>localStorage.setItem('losrisas_sound',e.target.checked?'on':'off');root.querySelector('#setting-vibrate').onchange=e=>localStorage.setItem('losrisas_vibrate',e.target.checked?'on':'off');root.querySelector('#setting-tone').onchange=e=>{localStorage.setItem('losrisas_tone',e.target.value);if(!window.AndroidBridge)playTone(e.target.value)};root.querySelector('#test-tone').textContent='▶ Probar sonido y vibración';root.querySelector('#test-tone').onclick=()=>{if(window.AndroidBridge?.playToneAndVibrate){window.AndroidBridge.playToneAndVibrate();toast('Prueba de sonido y vibración enviada a Android')}else playTone(root.querySelector('#setting-tone').value)};
+ const state=root.querySelector('#notification-state'),btn=root.querySelector('#notification-permission');
+ const nativeBridge=!!window.AndroidBridge;
+ const refreshPermission=()=>{
+  if(nativeBridge){
+   const granted=window.AndroidBridge.hasNotificationPermission();
+   state.textContent=granted?'Notificaciones Android nativas activas':'Permiso de notificaciones Android pendiente';
+   state.classList.toggle('native-notification-status',granted);
+   state.style.color=granted?'#25d366':'#ffb74d';
+   btn.textContent=granted?'Permiso Android concedido':'Activar notificaciones Android';
+   btn.disabled=granted;
+  }else{
+   state.textContent='Estado del navegador: '+(!('Notification'in window)?'no compatible':Notification.permission==='granted'?'permitidas':Notification.permission==='denied'?'bloqueadas en el navegador':'pendientes');
+   btn.textContent='Activar notificaciones';
+  }
+ };
+ refreshPermission();
+ btn.onclick=async()=>{
+  if(nativeBridge){window.AndroidBridge.requestNotificationPermission();state.textContent='Solicitud de permiso Android enviada';return;}
+  if(!('Notification'in window)){toast('Este navegador no admite notificaciones');return}
+  const result=await Notification.requestPermission();refreshPermission();if(result==='granted')toast('Notificaciones activadas')
+ };
+ window.addEventListener('focus',refreshPermission);
+ document.addEventListener('visibilitychange',refreshPermission);
+ root.querySelector('#settings-logout').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'};
  try{const r=await api('/auth/me');root.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user.role)))}catch{}
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 applyTheme();installShell();
 api('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});
 if(page==='ajustes')settingsPage();
-if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{if(localStorage.getItem('losrisas_sound')!=='off')playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');if(localStorage.getItem('losrisas_vibrate')!=='off'&&navigator.vibrate)navigator.vibrate([200,100,200]);if('Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:m.body||'Nuevo mensaje familiar',icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id})})}
+if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{
+ if(localStorage.getItem('losrisas_sound')!=='off'){
+  if(window.AndroidBridge?.playToneAndVibrate)window.AndroidBridge.playToneAndVibrate();
+  else playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');
+ }
+ if(!window.AndroidBridge&&localStorage.getItem('losrisas_vibrate')!=='off'&&navigator.vibrate)navigator.vibrate([200,100,200]);
+ if(!window.AndroidBridge&&'Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:m.body||'Nuevo mensaje familiar',icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id});
+})}
