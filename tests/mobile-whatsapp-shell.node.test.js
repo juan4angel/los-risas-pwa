@@ -20,7 +20,7 @@ test('PWA shell is versioned v8 and includes the settings screen', async () => {
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
   assert.match(sw, /los-risas-shell-v8/);
   assert.match(sw, /\/ajustes\.html/);
-  assert.equal(manifest.start_url, '/chats.html');
+  assert.equal(manifest.start_url, '/welcome.html');
 });
 
 test('home page shares the mobile shell and Android capture/keyboard fixes are present', async () => {
