@@ -94,7 +94,11 @@ app.use(errorHandler);
 
 async function start() {
   await pool.query('SELECT 1');
-  if (env.nodeEnv === 'production') await ensureStorageBucket();
+  if (env.nodeEnv === 'production' && env.supabaseUrl && env.supabaseServiceRoleKey) {
+    await ensureStorageBucket();
+  } else if (env.nodeEnv === 'production') {
+    console.warn('Vista previa aislada: almacenamiento externo desactivado; no se conecta al Supabase familiar.');
+  }
   server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
 start().catch(error => {
