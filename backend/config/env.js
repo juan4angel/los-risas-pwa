@@ -8,7 +8,10 @@ export const env = {
   appName: process.env.APP_NAME || 'Los Risas',
   appUrl: process.env.APP_URL || `http://localhost:${number(process.env.PORT, 3000)}`,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map(x => x.trim()),
+  corsOrigins: [...new Set([
+    ...(process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map(x => x.trim()),
+    process.env.RENDER_EXTERNAL_URL
+  ].filter(Boolean))],
   databaseUrl: process.env.DATABASE_URL || '',
   dbSsl: process.env.DB_SSL === 'true',
   dbPoolMax: number(process.env.DB_POOL_MAX, 10),
