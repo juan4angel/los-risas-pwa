@@ -7,7 +7,7 @@ export async function createCall(req,res,next) {
     const targetUserId=String(req.body.targetUserId||'');
     const type=req.body.type==='video'?'video':'voice';
     if(!targetUserId || targetUserId===req.user.id) return res.status(400).json({error:'Selecciona otro familiar.'});
-    const target=await query('SELECT id FROM users WHERE id=$1 AND is_active=true',[targetUserId]);
+    const target=await query('SELECT id FROM users WHERE id=$1 AND is_active=true AND is_approved=true AND account_status='active'',[targetUserId]);
     if(!target.rowCount) return res.status(404).json({error:'Familiar no encontrado.'});
     const client=await (await import('../config/database.js')).pool.connect();
     try {
