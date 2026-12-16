@@ -175,12 +175,24 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun hasNotificationPermission(): Boolean = this@MainActivity.hasNotificationPermission()
 
+        private fun markWelcomeSeen() {
+            getSharedPreferences("los_risas_app", MODE_PRIVATE)
+                .edit().putBoolean("welcome_seen", true).apply()
+        }
+
         @JavascriptInterface
         fun continueToLogin() {
             runOnUiThread {
-                getSharedPreferences("los_risas_app", MODE_PRIVATE)
-                    .edit().putBoolean("welcome_seen", true).apply()
+                markWelcomeSeen()
                 web.loadUrl(appUrl + "login.html")
+            }
+        }
+
+        @JavascriptInterface
+        fun continueToChats() {
+            runOnUiThread {
+                markWelcomeSeen()
+                web.loadUrl(appUrl + "chats.html")
             }
         }
 
