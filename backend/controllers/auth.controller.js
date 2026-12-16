@@ -110,17 +110,17 @@ export async function register(req, res, next) {
 
 
 function cleanFamilyName(value) {
-  return String(value || '').normalize('NFC').trim().replace(/\\s+/g, ' ');
+  return String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 }
-function validPin(value) { return typeof value === 'string' && /^\\d{4}$/.test(value); }
+function validPin(value) { return typeof value === 'string' && /^\d{4}$/.test(value); }
 function sha256(value) { return crypto.createHash('sha256').update(String(value)).digest('hex'); }
 function safeEqualHex(a, b) {
   const left=Buffer.from(String(a||''),'hex'),right=Buffer.from(String(b||''),'hex');
   return left.length===right.length && left.length>0 && crypto.timingSafeEqual(left,right);
 }
 function makeFamilyUsername(displayName) {
-  const base=displayName.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
-    .replace(/[^a-z0-9]+/g,'.').replace(/^\\.|\\.$/g,'').slice(0,20)||'familiar';
+  const base=displayName.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,20)||'familiar';
   return (base+'.'+crypto.randomBytes(4).toString('hex')).slice(0,32);
 }
 
