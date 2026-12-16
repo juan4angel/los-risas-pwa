@@ -62,6 +62,18 @@ export async function createChat(req, res, next) {
   }
 }
 
+export async function hideChat(req, res, next) {
+  try {
+    const { rows } = await query(
+      'UPDATE chat_members SET hidden_at=NOW() WHERE chat_id=$1 AND user_id=$2 RETURNING chat_id',
+      [req.params.id, req.user.id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Conversación no encontrada.' });
+    req.app.get('io').to('user:' + req.user.id).emit('chat:hidden', { chatId: req.params.id });
+    return res.json({ ok: true });
+  } catch (error) { return next(error); }
+}
+
 export async function getMessages(req, res, next) {
   try {
     if (!(await isMember(req.params.id, req.user.id))) return res.status(403).json({ error: 'No perteneces a este chat.' });
@@ -134,6 +146,7 @@ export async function sendMessage(req, res, next) {
       [req.params.id, req.user.id, body || 'Archivo adjunto', replyTo, attachmentUrl, fileId ? 'file' : 'text']
     );
     const result = await client.query('SELECT m.*,u.display_name AS sender_name FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=$1', [rows[0].id]);
+    await client.query('UPDATE chat_members SET hidden_at=NULL WHERE chat_id=$1 AND user_id<>$2', [req.params.id, req.user.id]);
     await client.query('COMMIT');
     req.app.get('io').to(`chat:${req.params.id}`).emit('message:new', result.rows[0]);
     return res.status(201).json({ message: result.rows[0] });
