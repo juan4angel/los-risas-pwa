@@ -44,7 +44,7 @@ test('conversations can be hidden only for the authenticated member', () => {
   assert.match(controller, /UPDATE chat_members SET hidden_at=NOW\(\) WHERE chat_id=\$1 AND user_id=\$2/);
   assert.match(service, /cm\.hidden_at IS NULL/);
   assert.match(server, /ADD COLUMN IF NOT EXISTS hidden_at/);
-  assert.match(controller, /¿Ocultar esta conversación/);
+  assert.match(read('../frontend/js/app.js'), /¿Ocultar esta conversación/);
 });
 
 test('chat view has an explicit hide action in its overflow menu', () => {
