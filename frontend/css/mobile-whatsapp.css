@@ -59,3 +59,45 @@ body[data-page="chats"] .wa-conversation-inner{display:flex;flex-direction:colum
 body[data-page="chats"] .wa-composer{position:sticky;bottom:0;z-index:5;background:#0b141a;padding:8px 10px max(8px,env(safe-area-inset-bottom));}
 body[data-page="chats"] .wa-composer input{min-width:0;font-size:16px!important}
 body[data-page="chats"] .wa-message-list{overscroll-behavior:contain}
+
+
+/* Navegación inferior: tres destinos siempre en una única fila y con el mismo ancho. */
+body[data-page="chats"] .wa-bottom-nav,
+body[data-page="estados"] .wa-bottom-nav,
+body[data-page="llamadas"] .wa-bottom-nav{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:column;
+  gap:0!important;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+body[data-page="chats"] .wa-bottom-nav>a,
+body[data-page="estados"] .wa-bottom-nav>a,
+body[data-page="llamadas"] .wa-bottom-nav>a{
+  display:flex!important;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:4px 0;
+  justify-self:stretch;
+  box-sizing:border-box;
+  text-align:center;
+  white-space:nowrap;
+}
+body[data-page="chats"] .wa-bottom-nav .wa-tab-icon,
+body[data-page="estados"] .wa-bottom-nav .wa-tab-icon,
+body[data-page="llamadas"] .wa-bottom-nav .wa-tab-icon{
+  min-width:42px;
+  padding:3px 14px!important;
+  line-height:1.2;
+}
+body[data-page="chats"] .wa-bottom-nav small,
+body[data-page="estados"] .wa-bottom-nav small,
+body[data-page="llamadas"] .wa-bottom-nav small{
+  display:block;
+  line-height:1.2;
+  white-space:nowrap;
+}
