@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { query } from '../config/database.js';
+import { pool, query } from '../config/database.js';
 import { publicUser, verifyCredentials } from '../services/auth.service.js';
 import { signAccessToken, sessionCookieOptions } from '../middleware/authenticate.js';
 import { env } from '../config/env.js';
@@ -21,32 +21,32 @@ export async function setupStatus(_req, res, next) {
 }
 
 export async function register(req, res, next) {
+  const client = await pool.connect();
   try {
     const valid = validateAccount(req.body || {});
     if (valid.error) return res.status(400).json({ error: valid.error });
-    await query('BEGIN');
-    const registration = await query("SELECT setting_value FROM family_settings WHERE setting_key='registration_open' FOR UPDATE");
+    await client.query('BEGIN');
+    const registration = await client.query("SELECT setting_value FROM family_settings WHERE setting_key='registration_open' FOR UPDATE");
     if (registration.rows[0]?.setting_value !== true) {
-      await query('ROLLBACK');
-      return res.status(403).json({ error: 'El registro está cerrado. Pide al fundador que te invite cuando vuelva a estar abierto.', code: 'REGISTRATION_CLOSED' });
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'El registro está cerrado. Pide al fundador que lo abra para poder crear tu cuenta.', code: 'REGISTRATION_CLOSED' });
     }
     const passwordHash = await bcrypt.hash(req.body.password, 12);
-    const { rows } = await query(
+    const { rows } = await client.query(
       `INSERT INTO users(username,display_name,password_hash,role,is_active,is_approved,account_status)
        VALUES($1,$2,$3,'familiar',TRUE,FALSE,'pending') RETURNING *`,
       [valid.username, valid.displayName, passwordHash]
     );
-    await query('COMMIT');
+    await client.query('COMMIT');
     const token = signAccessToken(rows[0]);
     res.cookie('lr_access', token, sessionCookieOptions);
     return res.status(201).json({ user: publicUser(rows[0]), message: 'Tu cuenta está pendiente de aprobación.' });
   } catch (error) {
-    await query('ROLLBACK').catch(() => {});
+    await client.query('ROLLBACK').catch(() => {});
     if (error.code === '23505') return res.status(409).json({ error: 'No se pudo completar el registro. Revisa los datos o elige otro usuario.' });
     return next(error);
-  }
+  } finally { client.release(); }
 }
-
 export async function login(req, res, next) {
   try {
     const user = await verifyCredentials(req.body?.username || '', req.body?.password || '');
