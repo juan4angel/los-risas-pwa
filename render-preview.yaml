@@ -12,7 +12,7 @@ services:
     runtime: node
     plan: free
     region: oregon
-    branch: feature/whatsapp-style-messaging
+    branch: rediseno-login
     buildCommand: npm install --omit=dev
     startCommand: npm run db:init && npm start
     healthCheckPath: /healthz
