@@ -15,7 +15,7 @@ test('mobile conversation uses a single viewport layout without visualViewport o
   assert.doesNotMatch(app, /visualViewport/);
   assert.match(app, /layout\.classList\.add\('chat-open'\)/);
   assert.match(css, /\.wa-chat-app\.chat-open\{position:fixed;inset:0/);
-  assert.match(css, /:has\(\.wa-chat-app\.chat-open\).*\.topbar/);
+  assert.match(css, /:has\(\.wa-chat-app\.chat-open\)\s+\.topbar/);
   assert.match(css, /\.wa-message-list\{flex:1 1 0;min-height:0/);
 });
 
