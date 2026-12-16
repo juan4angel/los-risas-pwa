@@ -4,7 +4,7 @@ const paths=[['chats','/chats.html','Chats','💬'],['estados','/estados.html','
 const menuItems=[['/','Inicio'],['/familia.html','Familia'],['/perfil.html','Mi perfil'],['/admin.html','Administración','admin'],['/ajustes.html','Ajustes']];
 function installShell(){
  const app=document.querySelector('#app');if(!app)return;
- const isMain=['chats','estados','llamadas'].includes(page);if(!isMain)return;
+ const isMain=['inicio','chats','estados','llamadas'].includes(page);if(!isMain)return;
  const title=page==='chats'?document.querySelector('.wa-chat-titlebar'):null;
  const header=title||(()=>{let h=app.querySelector('.wa-page-header');if(!h){h=document.createElement('header');h.className='wa-page-header';h.innerHTML='<h1>Los Risas</h1>';const layout=app.querySelector('.app-layout');app.insertBefore(h,layout||app.firstChild)}return h})();
  if(!header.querySelector('.wa-header-actions')){
