@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../config/database.js';
 import { publicUser, verifyCredentials } from '../services/auth.service.js';
@@ -64,36 +63,21 @@ export async function bootstrap(req, res, next) {
 export async function register(req, res, next) {
   const client = await pool.connect();
   try {
-    const valid = validateAccount(req.body || {});
-    if (valid.error || !req.body?.code) {
-      return res.status(400).json({ error: valid.error || 'Introduce el código de invitación.' });
-    }
-    const codeHash = crypto.createHash('sha256').update(String(req.body.code).trim().toUpperCase()).digest('hex');
+    const body = req.body || {};
+    const valid = validateAccount({
+      username: body.username,
+      displayName: body.displayName || body.username,
+      password: body.password
+    });
+    if (valid.error) return res.status(400).json({ error: valid.error });
 
     await client.query('BEGIN');
-    // FOR UPDATE impide que dos registros canjeen la misma invitación a la vez.
-    const { rows: invitations } = await client.query(
-      `SELECT * FROM invitations
-       WHERE code_hash=$1 AND used_at IS NULL AND expires_at>NOW()
-       FOR UPDATE`, [codeHash]
-    );
-    const invitation = invitations[0];
-    if (!invitation) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Código de invitación no válido, usado o caducado.' });
-    }
-
-    const passwordHash = await bcrypt.hash(req.body.password, 12);
+    const passwordHash = await bcrypt.hash(body.password, 12);
     const { rows } = await client.query(
-      `INSERT INTO users(username,display_name,password_hash,role,invitation_id,phone,is_approved)
-       VALUES($1,$2,$3,$4,$5,$6,FALSE) RETURNING *`,
-      [valid.username, valid.displayName, passwordHash, invitation.role, invitation.id, invitation.phone]
+      `INSERT INTO users(username,display_name,password_hash,role,is_approved)
+       VALUES($1,$2,$3,'familiar',TRUE) RETURNING *`,
+      [valid.username, valid.displayName, passwordHash]
     );
-    const consumed = await client.query(
-      `UPDATE invitations SET used_at=NOW(),used_by=$1 WHERE id=$2 AND used_at IS NULL`,
-      [rows[0].id, invitation.id]
-    );
-    if (consumed.rowCount !== 1) throw new Error('No se pudo consumir la invitación.');
     await client.query('COMMIT');
 
     const token = signAccessToken(rows[0]);
@@ -101,7 +85,7 @@ export async function register(req, res, next) {
     return res.status(201).json({ user: publicUser(rows[0]) });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    if (error.code === '23505') return res.status(409).json({ error: 'Ese nombre de usuario ya existe.' });
+    if (error.code === '23505') return res.status(409).json({ error: 'Ese nombre de usuario ya existe. Elige otro.' });
     return next(error);
   } finally {
     client.release();
