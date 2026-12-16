@@ -60,10 +60,7 @@ applyTheme();installShell();
 api('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});
 if(page==='ajustes')settingsPage();
 if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{
- if(localStorage.getItem('losrisas_sound')!=='off'){
-  if(window.AndroidBridge?.playToneAndVibrate)window.AndroidBridge.playToneAndVibrate();
-  else playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');
- }
+ if(!window.AndroidBridge&&localStorage.getItem('losrisas_sound')!=='off')playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');
  if(!window.AndroidBridge&&localStorage.getItem('losrisas_vibrate')!=='off'&&navigator.vibrate)navigator.vibrate([200,100,200]);
  if(!window.AndroidBridge&&'Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:m.body||'Nuevo mensaje familiar',icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id});
 })}
