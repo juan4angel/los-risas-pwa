@@ -16,7 +16,7 @@ export const env = {
   dbSsl: process.env.DB_SSL === 'true',
   dbPoolMax: number(process.env.DB_POOL_MAX, 10),
   jwtSecret: process.env.JWT_SECRET || '',
-  sessionDays: number(process.env.SESSION_DAYS, 365),
+  sessionDays: number(process.env.SESSION_DAYS, 30),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
