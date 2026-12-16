@@ -279,7 +279,11 @@ async function setupCalls(){
   });
   document.querySelector('#end-call').addEventListener('click',endCall);
   socket?.on('call:incoming',payload=>{
-    if(window.AndroidBridge?.showNotification)window.AndroidBridge.showNotification('Llamada entrante · Los Risas',(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').','/llamadas.html');
+    const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
+    if(window.AndroidBridge?.showNotification){
+      window.AndroidBridge.showNotification('Llamada entrante · Los Risas',incomingText,'/llamadas.html');
+      if(document.visibilityState!=='hidden')window.AndroidBridge.playToneAndVibrate();
+    }
     pendingOffer=payload;
     setText('#call-status',`${payload.fromName||'Un familiar'} te está llamando (${payload.type==='video'?'vídeo':'voz'}).`);
     const status=document.querySelector('#call-status');
