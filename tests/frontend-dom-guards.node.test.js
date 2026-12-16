@@ -26,7 +26,7 @@ test('mobile navigation keeps Chats, Moments and Calls in three equal columns', 
 });
 
 test('service worker cache is bumped so installed PWAs receive the corrected scripts', () => {
-  assert.match(serviceWorker, /los-risas-shell-v10/);
+  assert.match(serviceWorker, /los-risas-shell-v11/);
 });
 
 test('floating plus loads family members before opening the new-chat dialog', () => {
