@@ -1,5 +1,6 @@
 import { api, json } from './api.js';
 const form=document.querySelector('#profile-form');
+function safeOn(element,event,handler,options){if(element&&typeof element.addEventListener==='function')element.addEventListener(event,handler,options);return element;}
 const nameInput=document.querySelector('#display-name');
 const usernameInput=document.querySelector('#username');
 const roleInput=document.querySelector('#role');
@@ -23,7 +24,7 @@ async function load(){
     showAvatar(currentAvatarUrl);
   }catch(error){location.href='/login.html';}
 }
-photoInput.addEventListener('change',async()=>{
+safeOn(photoInput,'change',async()=>{
   const file=photoInput.files?.[0];if(!file)return;
   if(!file.type.startsWith('image/')){status.textContent='Selecciona una imagen válida.';return;}
   if(file.size>50*1024*1024){status.textContent='La foto supera el límite de 50 MB.';return;}
@@ -36,7 +37,7 @@ photoInput.addEventListener('change',async()=>{
     status.textContent='Foto cargada. Pulsa «Guardar cambios» para aplicarla a tu perfil.';
   }catch(error){status.textContent=error.message;}
 });
-form.addEventListener('submit',async event=>{
+safeOn(form,'submit',async event=>{
   event.preventDefault();status.textContent='Guardando…';
   try{
     const body={displayName:nameInput.value.trim()};

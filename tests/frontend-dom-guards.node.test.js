@@ -6,6 +6,7 @@ const app = readFileSync(new URL('../frontend/js/app.js', import.meta.url), 'utf
 const mobileCss = readFileSync(new URL('../frontend/css/mobile-whatsapp.css', import.meta.url), 'utf8');
 const serviceWorker = readFileSync(new URL('../frontend/service-worker.js', import.meta.url), 'utf8');
 const mobileShell = readFileSync(new URL('../frontend/js/mobile-shell.js', import.meta.url), 'utf8');
+const profile = readFileSync(new URL('../frontend/js/profile.js', import.meta.url), 'utf8');
 
 test('frontend guards event listeners for optional or removed DOM elements', () => {
   assert.match(app, /function safeOn\(element,event,handler,options\)/);
@@ -32,4 +33,9 @@ test('floating plus loads family members before opening the new-chat dialog', ()
   assert.match(mobileShell, /api\('\/users'\)/);
   assert.match(mobileShell, /api\('\/auth\/me'\)/);
   assert.match(mobileShell, /dialog\.showModal\(\)/);
+});
+
+test('profile page listeners also tolerate absent optional controls', () => {
+  assert.match(profile, /function safeOn\(element,event,handler,options\)/);
+  assert.doesNotMatch(profile, /(?:photoInput|form)\.addEventListener\(/);
 });
