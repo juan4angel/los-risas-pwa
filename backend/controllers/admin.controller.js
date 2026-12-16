@@ -42,6 +42,7 @@ export async function rejectUser(req,res,next) {
       [req.params.id]
     );
     if(!rows[0]) return res.status(404).json({error:'Solicitud no encontrada.'});
+    req.app.get('io')?.in('user:'+req.params.id).disconnectSockets(true);
     return res.json({ok:true});
   } catch(error){return next(error);}
 }
@@ -63,6 +64,7 @@ export async function setMemberStatus(req,res,next) {
       [status,req.params.id]
     );
     if(!rows[0]) return res.status(404).json({error:'Miembro no encontrado.'});
+    if(status!=='active') req.app.get('io')?.in('user:'+req.params.id).disconnectSockets(true);
     return res.json({user:rows[0]});
   } catch(error){return next(error);}
 }
@@ -75,6 +77,7 @@ export async function removeMember(req,res,next) {
       [req.params.id]
     );
     if(!rows[0]) return res.status(404).json({error:'Miembro no encontrado.'});
+    req.app.get('io')?.in('user:'+req.params.id).disconnectSockets(true);
     return res.json({ok:true});
   } catch(error){return next(error);}
 }
