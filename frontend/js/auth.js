@@ -54,6 +54,7 @@ $('#pending-back')?.addEventListener('click',()=>{activateTab('login');$('#auth-
   try{
     const status=await fetch('/api/auth/setup-status',{cache:'no-store'}).then(r=>r.json());
     registrationOpen=status.registrationOpen===true;founderName=status.founderDisplayName||'el fundador';updateRegistrationUI();
+    if(new URLSearchParams(location.search).has('no-access'))showNoAccess();
     const r=await fetch('/api/auth/me',{credentials:'include',cache:'no-store'});
     if(r.ok){const d=await r.json();if(d.user?.accountStatus==='pending')showPending(d.user);else if(d.user?.accountStatus==='active'){if(d.user.forcePasswordChange)location.replace('/cambiar-clave.html?required=1');else openChats();}}
     else activateTab('login');
