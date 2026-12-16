@@ -121,6 +121,7 @@ async function setupFamily(){
   const invite=document.querySelector('#invite-btn');
   invite?.classList.toggle('hidden',currentUser.role!=='fundador');
   invite?.addEventListener('click',async()=>{
+    if(!document.querySelector('#registration-open-toggle')?.checked){toast('Primero activa «Registro abierto» para que puedan crear su cuenta.');return;}
     const url=location.origin+'/login.html';
     const message='¡Hola! Te invito a Los Risas, nuestro espacio familiar.\n\nAbre este enlace: '+url+'\n\nAndroid: pulsa «Instalar» en la aplicación o en Chrome. iPhone: pulsa Compartir > Añadir a pantalla de inicio.\n\nDespués pulsa «Crear usuario», elige cómo quieres que te llamemos y crea tu usuario y contraseña. El fundador tendrá que aprobar tu cuenta antes de que puedas entrar.';
     try{if(navigator.share)await navigator.share({title:'Invitación a Los Risas',text:message,url});else{await navigator.clipboard.writeText(message);toast('Enlace de invitación copiado.');}}
