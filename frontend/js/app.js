@@ -144,6 +144,33 @@ async function setupAdmin(){
     const {users}=await api('/users');
     document.querySelector('#admin-users').innerHTML=users.map(u=>`<article class="surface-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&currentUser.role==='fundador'?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select>`:''}</article>`).join('');
     document.querySelectorAll('[data-role-user]').forEach(sel=>{sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;sel.addEventListener('change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}})});
+    const inviteSection=document.querySelector('#admin-invite-section');
+    const inviteButton=document.querySelector('#create-family-invite');
+    const inviteResult=document.querySelector('#family-invite-result');
+    const inviteCode=document.querySelector('#family-invite-code');
+    const copyInvite=document.querySelector('#copy-family-invite');
+    let latestInviteCode='';
+    if(currentUser.role==='fundador'&&inviteSection&&inviteButton){
+      inviteButton.addEventListener('click',async()=>{
+        inviteButton.disabled=true;
+        try{
+          const invitation=await api('/invitations',json('POST',{role:'familiar',days:7}));
+          latestInviteCode=invitation.code;
+          inviteCode.textContent=latestInviteCode;
+          inviteResult.classList.remove('hidden');
+          toast('Código creado. Compártelo con la persona que se va a registrar.');
+        }catch(error){toast(error.message)}
+        finally{inviteButton.disabled=false}
+      });
+      copyInvite?.addEventListener('click',async()=>{
+        if(!latestInviteCode)return;
+        try{await navigator.clipboard.writeText(latestInviteCode);toast('Código copiado.')}
+        catch{window.prompt('Copia este código de invitación:',latestInviteCode)}
+      });
+    }else{
+      inviteSection?.classList.add('hidden');
+      inviteResult?.classList.add('hidden');
+    }
     const pendingSection=document.querySelector('#admin-pending-section');
     const pendingBox=document.querySelector('#admin-pending-users');
     if(currentUser.role==='fundador'&&pendingSection&&pendingBox){
