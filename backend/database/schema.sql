@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(32) NOT NULL UNIQUE,
   display_name VARCHAR(60) NOT NULL,
   password_hash TEXT NOT NULL,
+  pin_hash TEXT,
   role VARCHAR(20) NOT NULL DEFAULT 'familiar'
     CHECK (role IN ('fundador','administrador','familiar','infantil')),
   avatar_url TEXT,
@@ -166,3 +167,20 @@ ALTER TABLE public.states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.call_participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
+
+
+-- PIN personal y solicitudes de recuperación: migración compatible con cuentas existentes.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS pin_hash TEXT;
+CREATE TABLE IF NOT EXISTS public.pin_access_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  token_hash CHAR(64) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','approved','rejected','completed','expired')),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '15 minutes'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  handled_by UUID REFERENCES public.users(id),
+  handled_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS pin_access_requests_pending_idx
+  ON public.pin_access_requests(status,created_at DESC);

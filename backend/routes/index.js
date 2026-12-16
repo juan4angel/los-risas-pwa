@@ -34,6 +34,9 @@ router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
 router.post('/auth/register', loginLimit, auth.register);
 router.post('/auth/login', loginLimit, auth.login);
 router.post('/auth/quick-name', loginLimit, auth.quickNameLogin);
+router.post('/auth/pin-access', loginLimit, auth.requestPinAccess);
+router.get('/auth/pin-access/:id', auth.pinAccessStatus);
+router.post('/auth/pin-access/:id/reset', auth.setPinAfterApproval);
 router.post('/auth/logout', auth.logout);
 router.get('/auth/me', authenticate, auth.me);
 
@@ -68,5 +71,9 @@ router.get('/lola/chats/:chatId/summary', lola.summarizeChat);
 router.post('/uploads', upload.single('file'), uploads.uploadFile);
 router.get('/files/:id', uploads.downloadFile);
 router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.dashboard);
+router.get('/admin/pin-requests', allowRoles('fundador'), admin.listPinRequests);
+router.post('/admin/pin-requests/:id/approve', allowRoles('fundador'), admin.approvePinRequest);
+router.post('/admin/pin-requests/:id/reject', allowRoles('fundador'), admin.rejectPinRequest);
+router.post('/admin/users/:id/pin', allowRoles('fundador'), admin.setUserPin);
 
 export default router;

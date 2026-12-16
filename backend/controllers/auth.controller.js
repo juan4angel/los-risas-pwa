@@ -109,50 +109,125 @@ export async function register(req, res, next) {
 }
 
 
-export async function quickNameLogin(req, res, next) {
-  const displayName = String(req.body?.name || '').normalize('NFC').trim().replace(/\s+/g, ' ');
-  const pin = String(req.body?.pin || '').trim();
-  if (!displayName || displayName.length > 60 || /[<>]/.test(displayName))
-    return res.status(400).json({ error: 'Escribe un nombre válido (máximo 60 caracteres).' });
-  if (!/^\d{4}$/.test(pin))
-    return res.status(400).json({ error: 'El PIN familiar debe tener exactamente 4 cifras.' });
-  const expected = Buffer.from(String(env.familyPin), 'utf8');
-  const supplied = Buffer.from(pin, 'utf8');
-  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied))
-    return res.status(401).json({ error: 'El PIN familiar no es correcto.' });
+function cleanFamilyName(value) {
+  return String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+function validPin(value) { return typeof value === 'string' && /^\d{4}$/.test(value); }
+function sha256(value) { return crypto.createHash('sha256').update(String(value)).digest('hex'); }
+function safeEqualHex(a, b) {
+  const left=Buffer.from(String(a||''),'hex'),right=Buffer.from(String(b||''),'hex');
+  return left.length===right.length && left.length>0 && crypto.timingSafeEqual(left,right);
+}
+function makeFamilyUsername(displayName) {
+  const base=displayName.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,20)||'familiar';
+  return (base+'.'+crypto.randomBytes(4).toString('hex')).slice(0,32);
+}
 
-  const client = await pool.connect();
+export async function quickNameLogin(req,res,next) {
+  const displayName=cleanFamilyName(req.body?.name);
+  const pin=String(req.body?.pin||'');
+  const inviteCode=String(req.body?.inviteCode||'').trim();
+  if(!displayName||displayName.length>60||/[<>]/.test(displayName))
+    return res.status(400).json({error:'Escribe un nombre válido (máximo 60 caracteres).'});
+  if(!validPin(pin))return res.status(400).json({error:'El PIN personal debe tener exactamente 4 cifras.'});
+  const client=await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('los-risas-quick-name'))");
-    const existing = await client.query(
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('los-risas-individual-pin'))");
+    const existing=await client.query(
       'SELECT * FROM users WHERE lower(trim(display_name))=lower($1) ORDER BY created_at ASC LIMIT 1 FOR UPDATE',
       [displayName]
     );
-    let user = existing.rows[0];
-    if (user && !user.is_active) {
-      await client.query('ROLLBACK');
-      return res.status(403).json({ error: 'Esta cuenta familiar está desactivada.' });
-    }
-    if (!user) {
-      const base = displayName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 20) || 'familiar';
-      const username = (base + '.' + crypto.randomBytes(4).toString('hex')).slice(0, 32);
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
-      const created = await client.query(
-        "INSERT INTO users(username,display_name,password_hash,role) VALUES($1,$2,$3,'familiar') RETURNING *",
-        [username, displayName, passwordHash]
+    let user=existing.rows[0];
+    if(user) {
+      if(!user.is_active){await client.query('ROLLBACK');return res.status(403).json({error:'Esta cuenta familiar está desactivada.'});}
+      if(!user.pin_hash){await client.query('ROLLBACK');return res.status(409).json({error:'Esta cuenta todavía no tiene un PIN personal. Pulsa «He olvidado mi PIN · Pedir acceso al administrador» para que el Fundador habilite tu acceso.'});}
+      const matches=await bcrypt.compare(pin,user.pin_hash);
+      if(!matches){await client.query('ROLLBACK');return res.status(401).json({error:'El PIN personal no es correcto. Puedes solicitar acceso al administrador.'});}
+    } else {
+      if(!env.familyInviteCode){await client.query('ROLLBACK');return res.status(503).json({error:'El registro familiar aún no está configurado. Pide al Fundador que active el código de invitación.'});}
+      if(!inviteCode||!safeEqualHex(sha256(inviteCode.toUpperCase()),sha256(env.familyInviteCode.toUpperCase()))){
+        await client.query('ROLLBACK');return res.status(403).json({error:'Nombre nuevo: introduce el código de invitación familiar correcto.'});
+      }
+      const passwordHash=await bcrypt.hash(crypto.randomBytes(32).toString('hex'),12);
+      const pinHash=await bcrypt.hash(pin,12);
+      const created=await client.query(
+        "INSERT INTO users(username,display_name,password_hash,pin_hash,role) VALUES($1,$2,$3,$4,'familiar') RETURNING *",
+        [makeFamilyUsername(displayName),displayName,passwordHash,pinHash]
       );
-      user = created.rows[0];
+      user=created.rows[0];
     }
-    await client.query('UPDATE users SET last_seen_at=NOW() WHERE id=$1', [user.id]);
+    await client.query('UPDATE users SET last_seen_at=NOW() WHERE id=$1',[user.id]);
     await client.query('COMMIT');
-    res.cookie('lr_access', signAccessToken(user), sessionCookieOptions);
-    return res.status(existing.rows.length ? 200 : 201).json({ user: publicUser(user) });
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
+    res.cookie('lr_access',signAccessToken(user),sessionCookieOptions);
+    return res.status(existing.rows.length?200:201).json({user:publicUser(user)});
+  } catch(error) {
+    await client.query('ROLLBACK').catch(()=>{});
+    if(error.code==='23505')return res.status(409).json({error:'Ya existe una cuenta con ese nombre. Comprueba cómo está escrito.'});
     return next(error);
-  } finally { client.release(); }
+  } finally {client.release();}
+}
+
+export async function requestPinAccess(req,res,next) {
+  const displayName=cleanFamilyName(req.body?.name);
+  if(!displayName||displayName.length>60||/[<>]/.test(displayName))
+    return res.status(400).json({error:'Escribe el nombre exacto de tu cuenta familiar.'});
+  try {
+    const {rows}=await query(
+      'SELECT id,display_name FROM users WHERE lower(trim(display_name))=lower($1) AND is_active=true ORDER BY created_at ASC LIMIT 1',
+      [displayName]
+    );
+    const user=rows[0];
+    if(!user)return res.status(404).json({error:'No encontramos ese familiar. Comprueba el nombre o pide al Fundador que te invite.'});
+    const token=crypto.randomBytes(32).toString('base64url');
+    const created=await query(
+      "INSERT INTO pin_access_requests(user_id,token_hash,status,expires_at) VALUES($1,$2,'pending',NOW()+INTERVAL '15 minutes') RETURNING id,expires_at",
+      [user.id,sha256(token)]
+    );
+    const payload={id:created.rows[0].id,userId:user.id,displayName:user.display_name,createdAt:new Date().toISOString()};
+    req.app.get('io')?.to('admins').emit('pin:access-request',payload);
+    return res.status(201).json({requestId:created.rows[0].id,token,expiresAt:created.rows[0].expires_at,message:'Solicitud enviada al Fundador. Mantén esta pantalla abierta.'});
+  } catch(error){return next(error);}
+}
+
+export async function pinAccessStatus(req,res,next) {
+  try {
+    const token=String(req.query.token||'');
+    if(!/^[A-Za-z0-9_-]{40,60}$/.test(token))return res.status(400).json({error:'Solicitud no válida.'});
+    const {rows}=await query('SELECT status,expires_at FROM pin_access_requests WHERE id=$1 AND token_hash=$2',[req.params.id,sha256(token)]);
+    if(!rows[0])return res.status(404).json({error:'Solicitud no encontrada o caducada.'});
+    if(new Date(rows[0].expires_at)<new Date()&&['pending','approved'].includes(rows[0].status)){
+      await query("UPDATE pin_access_requests SET status='expired' WHERE id=$1 AND status IN ('pending','approved')",[req.params.id]);
+      return res.json({status:'expired'});
+    }
+    return res.json({status:rows[0].status});
+  } catch(error){return next(error);}
+}
+
+export async function setPinAfterApproval(req,res,next) {
+  const token=String(req.body?.token||''),pin=String(req.body?.pin||'');
+  if(!/^[A-Za-z0-9_-]{40,60}$/.test(token))return res.status(400).json({error:'Solicitud no válida.'});
+  if(!validPin(pin))return res.status(400).json({error:'El nuevo PIN debe tener exactamente 4 cifras.'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const {rows}=await client.query(
+      "SELECT r.*,u.* FROM pin_access_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1 AND r.token_hash=$2 FOR UPDATE OF r,u",
+      [req.params.id,sha256(token)]
+    );
+    const row=rows[0];
+    if(!row||row.status!=='approved'||new Date(row.expires_at)<new Date()){
+      await client.query('ROLLBACK');return res.status(403).json({error:'El Fundador todavía no ha autorizado esta solicitud o ha caducado.'});
+    }
+    const pinHash=await bcrypt.hash(pin,12);
+    await client.query("UPDATE users SET pin_hash=$1,last_seen_at=NOW() WHERE id=$2",[pinHash,row.user_id]);
+    await client.query("UPDATE pin_access_requests SET status='completed' WHERE id=$1",[req.params.id]);
+    await client.query('COMMIT');
+    res.cookie('lr_access',signAccessToken(row),sessionCookieOptions);
+    return res.json({ok:true,user:publicUser({...row,pin_hash:pinHash})});
+  } catch(error){await client.query('ROLLBACK').catch(()=>{});return next(error);}
+  finally{client.release();}
 }
 
 export async function login(req, res, next) {

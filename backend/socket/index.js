@@ -35,6 +35,7 @@ export function configureSocket(server) {
 
   io.on('connection', socket => {
     socket.join(`user:${socket.user.id}`);
+    if(['fundador','administrador'].includes(socket.user.role)) socket.join('admins');
 
     socket.on('chat:join', async chatId => {
       if (!chatJoinLimiter.allow(socket.user.id)) return;
