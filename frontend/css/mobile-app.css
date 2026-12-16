@@ -1,0 +1,45 @@
+/* Los Risas — mobile-first app viewport (web + Android WebView) */
+:root{--lr-app-vh:100dvh;--lr-bottom-safe:env(safe-area-inset-bottom,0px);--lr-top-safe:env(safe-area-inset-top,0px)}
+html{width:100%;min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none}
+body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea,button{max-width:100%;touch-action:manipulation}
+input,select,textarea{font-size:16px}
+dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+.toast{max-width:calc(100vw - 24px)}
+/* Native APK: remove browser/PWA install prompts; navigation remains inside the app. */
+html.native-app .install-button,html.native-app #install-app{display:none!important}
+html.native-app,html.native-app body{height:100%;min-height:100%;overscroll-behavior:none}
+html.native-app body{padding-bottom:0!important}
+@media(max-width:767px){
+  body:not([data-page="chats"]) #app{width:100%;min-height:100dvh;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
+  body:not([data-page="chats"]) .app-layout{display:flex;flex:1 1 auto;flex-direction:column;width:100%;min-width:0;min-height:0;height:auto;margin:0}
+  body:not([data-page="chats"]) .main-content{width:100%;max-width:none;min-width:0;min-height:0;flex:1 1 auto;padding:16px 14px calc(22px + var(--lr-bottom-safe));overflow-x:hidden}
+  body:not([data-page="chats"]) .mobile-nav{position:sticky;bottom:auto;left:auto;right:auto;flex:0 0 auto;width:100%;padding-bottom:var(--lr-bottom-safe);height:calc(64px + var(--lr-bottom-safe));z-index:40}
+  body:not([data-page="chats"]) .hero-panel{grid-template-columns:minmax(0,1fr);min-height:0;padding:22px 18px;border-radius:18px}
+  body:not([data-page="chats"]) .hero-art{min-height:120px}
+  body:not([data-page="chats"]) .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  body:not([data-page="chats"]) .stat-card{min-width:0;overflow-wrap:anywhere}
+  body:not([data-page="chats"]) .memory-grid,body:not([data-page="chats"]) .family-grid,body:not([data-page="chats"]) .state-grid{grid-template-columns:minmax(0,1fr)}
+  body:not([data-page="chats"]) .section-heading,body:not([data-page="chats"]) .page-heading{gap:10px;flex-wrap:wrap}
+  body:not([data-page="chats"]) .button,body:not([data-page="chats"]) button{min-height:42px}
+  body[data-page="login"]{min-height:100dvh;min-height:100svh;padding:max(16px,var(--lr-top-safe)) 14px max(16px,var(--lr-bottom-safe));overflow-y:auto}
+  body[data-page="login"] .auth-page{min-height:100dvh}
+  body[data-page="login"] .auth-card{width:100%;max-width:460px;margin:auto;padding:24px 18px;border-radius:20px}
+  body[data-page="ajustes"] .settings-page{position:relative;inset:auto;width:100%;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  body[data-page="ajustes"] #settings-root{width:100%;max-width:none;margin:0;padding:0 14px calc(24px + var(--lr-bottom-safe))}
+  body[data-page="ajustes"] .settings-card{width:100%;min-width:0}
+  body[data-page="perfil"] main,body[data-page="perfil"] .main-content{width:100%;max-width:none;min-width:0}
+  body[data-page="admin"] .main-content,body[data-page="familia"] .main-content,body[data-page="recuerdos"] .main-content,body[data-page="estados"] .main-content,body[data-page="llamadas"] .main-content{overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:380px){
+  body:not([data-page="chats"]) .main-content{padding-left:11px;padding-right:11px}
+  body:not([data-page="chats"]) .stats-grid{gap:5px}
+  body:not([data-page="chats"]) .stat-card strong{font-size:1.15rem}
+}
+@media(orientation:landscape) and (max-height:500px){
+  body:not([data-page="chats"]) .mobile-nav{height:52px;min-height:52px}
+  body:not([data-page="chats"]) .hero-panel{padding:14px}
+  body[data-page="login"]{align-items:flex-start}
+}

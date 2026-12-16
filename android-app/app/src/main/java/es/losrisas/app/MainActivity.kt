@@ -60,8 +60,22 @@ class MainActivity : Activity() {
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = true
+        web.overScrollMode = WebView.OVER_SCROLL_NEVER
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
         web.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
-        web.webViewClient = WebViewClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url?.startsWith(appUrl) == true) {
+                    view?.evaluateJavascript(
+                        "document.documentElement.classList.add('native-app');" +
+                            "document.body?.classList.add('native-app');",
+                        null
+                    )
+                }
+            }
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,

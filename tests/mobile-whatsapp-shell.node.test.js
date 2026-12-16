@@ -15,10 +15,10 @@ test('mobile chats use native full-screen viewport and three-tab navigation', as
   assert.doesNotMatch(html, /Comunidades/);
 });
 
-test('PWA shell is versioned v10 and includes the settings screen', async () => {
+test('PWA shell is versioned v11 and includes the settings screen', async () => {
   const sw = await read('../frontend/service-worker.js');
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
-  assert.match(sw, /los-risas-shell-v10/);
+  assert.match(sw, /los-risas-shell-v11/);
   assert.match(sw, /\/ajustes\.html/);
   assert.equal(manifest.start_url, '/welcome.html');
 });
@@ -40,7 +40,7 @@ test('settings include theme, generated tones, vibration and notification permis
   assert.match(html, /settings-root/);
 });
 
-test('v10 dark palette improves tabs, search, filters, menus and empty cards', async () => {
+test('v11 dark palette improves tabs, search, filters, menus and empty cards', async () => {
   const css = await read('../frontend/css/mobile-whatsapp.css');
   const sw = await read('../frontend/service-worker.js');
   const chats = await read('../frontend/chats.html');
@@ -52,7 +52,7 @@ test('v10 dark palette improves tabs, search, filters, menus and empty cards', a
   assert.match(css, /flex-direction:column/);
   assert.match(css, /file-selector-button/);
   assert.match(css, /video:not\(\.video-active\)/);
-  assert.match(sw, /los-risas-shell-v10/);
+  assert.match(sw, /los-risas-shell-v11/);
   assert.match(css, /wa-floating-new/);
 });
 
