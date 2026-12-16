@@ -59,9 +59,9 @@ export async function setUserPin(req,res,next) {
       return res.status(400).json({error:'El PIN debe tener exactamente 4 cifras o dejarse vacío para borrarlo.'});
     const pinHash=raw===null||raw===''?null:await bcrypt.hash(raw,12);
     const {rows}=await query(
-      `UPDATE users SET pin_hash=$1 WHERE id=$2 AND is_active=true
+      `UPDATE users SET pin_hash=$1 WHERE id=$2 AND is_active=true AND (role<>'fundador' OR id=$3)
        RETURNING id,display_name`,
-      [pinHash,req.params.id]
+      [pinHash,req.params.id,req.user.id]
     );
     if(!rows[0])return res.status(404).json({error:'Familiar no encontrado o cuenta protegida.'});
     res.json({ok:true,hasPin:Boolean(pinHash),displayName:rows[0].display_name});
