@@ -169,3 +169,31 @@ ALTER TABLE public.states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.call_participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
+
+
+-- Acceso familiar con aprobación explícita del Fundador.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status VARCHAR(16) NOT NULL DEFAULT 'pending';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS force_password_change BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ALTER COLUMN is_approved SET DEFAULT FALSE;
+UPDATE users SET account_status = CASE
+  WHEN role='fundador' THEN 'active'
+  WHEN is_active=FALSE THEN 'blocked'
+  WHEN is_approved=TRUE THEN 'active'
+  ELSE 'pending'
+END
+WHERE account_status IS NULL OR account_status='pending' AND is_approved=TRUE;
+UPDATE users SET is_approved=(account_status='active');
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_account_status_check;
+ALTER TABLE users ADD CONSTRAINT users_account_status_check
+  CHECK (account_status IN ('pending','active','rejected','blocked'));
+CREATE UNIQUE INDEX IF NOT EXISTS users_single_founder_idx ON users(role) WHERE role='fundador';
+
+CREATE TABLE IF NOT EXISTS family_settings (
+  setting_key VARCHAR(60) PRIMARY KEY,
+  setting_value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_by UUID REFERENCES users(id)
+);
+INSERT INTO family_settings(setting_key,setting_value)
+VALUES('registration_open','true'::jsonb)
+ON CONFLICT(setting_key) DO NOTHING;
