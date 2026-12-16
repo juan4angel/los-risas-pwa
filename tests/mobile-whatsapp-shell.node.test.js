@@ -18,7 +18,7 @@ test('mobile chats use native full-screen viewport and three-tab navigation', as
 test('PWA shell is versioned v5 and includes the settings screen', async () => {
   const sw = await read('../frontend/service-worker.js');
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
-  assert.match(sw, /los-risas-shell-v5/);
+  assert.match(sw, /los-risas-shell-v6/);
   assert.match(sw, /\/ajustes\.html/);
   assert.equal(manifest.start_url, '/chats.html');
 });
@@ -28,6 +28,28 @@ test('settings include theme, generated tones, vibration and notification permis
   const html = await read('../frontend/ajustes.html');
   for (const token of ['Modo oscuro','Modo claro / blanco','Clásico Pop','Nota Suave','Campana','Doble Toque','Silencio','navigator.vibrate','Notification.requestPermission']) assert.ok(shell.includes(token), token);
   assert.match(html, /settings-root/);
+});
+
+test('v6 dark palette improves tabs, search, filters, menus and empty cards', async () => {
+  const css = await read('../frontend/css/mobile-whatsapp.css');
+  const sw = await read('../frontend/service-worker.js');
+  const chats = await read('../frontend/chats.html');
+  assert.match(css, /#111b21/);
+  assert.match(css, /#222d34/);
+  assert.match(css, /#103529/);
+  assert.match(css, /#25d366/);
+  assert.match(css, /#202c33/);
+  assert.match(css, /flex-direction:column/);
+  assert.match(css, /file-selector-button/);
+  assert.match(css, /video:not\\(\\.video-active\\)/);
+  assert.match(sw, /los-risas-shell-v6/);
+  assert.match(chats, /wa-floating-new/);
+});
+
+test('call video panels stay hidden until media streams are attached', async () => {
+  const app = await read('../frontend/js/app.js');
+  assert.match(app, /classList.add\\('video-active'\\)/);
+  assert.match(app, /classList.remove\\('video-active'\\)/);
 });
 
 test('chat viewport does not use manual visualViewport height calculations', async () => {
