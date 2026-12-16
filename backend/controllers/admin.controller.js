@@ -49,7 +49,7 @@ export async function rejectUser(req,res,next) {
 
 export async function listMembers(_req,res,next) {
   try {
-    const {rows}=await query("SELECT id,username,display_name,role,account_status,created_at,force_password_change FROM users WHERE role<>'fundador' ORDER BY created_at DESC");
+    const {rows}=await query("SELECT id,username,display_name,role,account_status,created_at,force_password_change FROM users WHERE role<>'fundador' AND account_status<>'pending' ORDER BY created_at DESC");
     return res.json({users:rows});
   } catch(error){return next(error);}
 }
