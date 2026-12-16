@@ -114,7 +114,7 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) {
             val firstLaunch = !getSharedPreferences("los_risas_app", MODE_PRIVATE).getBoolean("welcome_seen", false)
             val target = intent.getStringExtra("notification_url")
-                ?: if (firstLaunch) appUrl + "welcome.html" else appUrl
+                ?: if (firstLaunch) appUrl + "welcome.html" else appUrl + "chats.html"
             web.loadUrl(target)
         } else web.restoreState(savedInstanceState)
         requestNotificationPermissionIfNeeded()
@@ -328,7 +328,16 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API; retained for compatibility")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (!::web.isInitialized) {
+            moveTaskToBack(true)
+            return
+        }
+        // El historial interno de WebView no representa la navegación de la app.
+        web.evaluateJavascript(
+            "(function(){return window.__losRisasHandleBack ? window.__losRisasHandleBack() : false})()"
+        ) { result ->
+            if (result != "true") moveTaskToBack(true)
+        }
     }
 
     override fun onDestroy() {
