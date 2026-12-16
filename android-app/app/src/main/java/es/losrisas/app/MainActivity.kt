@@ -2,20 +2,33 @@ package es.losrisas.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -23,6 +36,10 @@ class MainActivity : Activity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val appUrl = "https://los-risas-familia-2xzf.onrender.com/"
     private val fileChooserRequestCode = 72
+    private val notificationPermissionRequestCode = 73
+    private val channelId = "los_risas_messages"
+    private val notificationIds = AtomicInteger(1000)
+    private var testRingtone: Ringtone? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +50,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
 
+        createNotificationChannel()
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -40,6 +58,7 @@ class MainActivity : Activity() {
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = true
+        web.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
         web.webViewClient = WebViewClient()
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -90,7 +109,112 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         setContentView(web)
-        if (savedInstanceState == null) web.loadUrl(appUrl) else web.restoreState(savedInstanceState)
+        if (savedInstanceState == null) web.loadUrl(intent.getStringExtra("notification_url") ?: appUrl)
+        else web.restoreState(savedInstanceState)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val channel = NotificationChannel(channelId, "Mensajes y llamadas", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Avisos de mensajes y llamadas de Los Risas"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 250, 120, 250)
+                setSound(sound, AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun openNotificationUrl(url: String?) {
+        val safeUrl = url?.takeIf {
+            it.startsWith("https://los-risas-familia-2xzf.onrender.com/") ||
+                it.startsWith("https://los-risas-familia-2xzf.onrender.com?")
+        } ?: appUrl
+        if (::web.isInitialized) web.loadUrl(safeUrl)
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun hasNotificationPermission(): Boolean {
+            return Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        }
+
+        @JavascriptInterface
+        fun requestNotificationPermission() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        notificationPermissionRequestCode
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun showNotification(title: String?, body: String?, url: String?) {
+            runOnUiThread {
+                if (!hasNotificationPermission()) return@runOnUiThread
+                val safeUrl = url?.takeIf { it.startsWith("/") } ?: "/chats.html"
+                val intent = Intent(this@MainActivity, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra("notification_url", appUrl.trimEnd('/') + safeUrl)
+                }
+                val pending = PendingIntent.getActivity(
+                    this@MainActivity,
+                    notificationIds.get(),
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val notification = NotificationCompat.Builder(this@MainActivity, channelId)
+                    .setSmallIcon(android.R.drawable.ic_dialog_email)
+                    .setContentTitle(title?.take(80)?.ifBlank { "Los Risas" } ?: "Los Risas")
+                    .setContentText(body?.take(180) ?: "Tienes una novedad familiar")
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(body?.take(500) ?: "Tienes una novedad familiar"))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                    .setAutoCancel(true)
+                    .setContentIntent(pending)
+                    .build()
+                try {
+                    NotificationManagerCompat.from(this@MainActivity).notify(notificationIds.incrementAndGet(), notification)
+                } catch (_: SecurityException) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun playToneAndVibrate() {
+            runOnUiThread {
+                try {
+                    testRingtone?.stop()
+                    testRingtone = RingtoneManager.getRingtone(
+                        this@MainActivity,
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    )
+                    testRingtone?.play()
+                } catch (_: Exception) { }
+                try {
+                    val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                    if (vibrator.hasVibrator()) {
+                        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(
+                            VibrationEffect.createWaveform(longArrayOf(0, 220, 100, 220), -1)
+                        ) else @Suppress("DEPRECATION") vibrator.vibrate(440)
+                    }
+                } catch (_: Exception) { }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openNotificationUrl(intent.getStringExtra("notification_url"))
     }
 
     @Deprecated("Deprecated in Android API; retained for compatibility with the WebView chooser callback")
@@ -98,9 +222,7 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == fileChooserRequestCode) {
             val callback = filePathCallback ?: return
-            val results = if (resultCode == RESULT_OK) {
-                WebChromeClient.FileChooserParams.parseResult(resultCode, data)
-            } else null
+            val results = if (resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
             callback.onReceiveValue(results)
             filePathCallback = null
         }
@@ -129,6 +251,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        testRingtone?.stop()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
         pendingRequest?.deny()

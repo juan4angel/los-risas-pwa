@@ -28,3 +28,7 @@ body[data-page="chats"] .wa-chat-titlebar .wa-new-chat,body[data-page="chats"] #
  body[data-page="chats"] .wa-chat-app.chat-open .wa-chat-sidebar{display:none!important}
  body[data-page="chats"]:has(.wa-chat-app.chat-open) .topbar,body[data-page="chats"]:has(.wa-chat-app.chat-open) .mobile-nav{display:none!important}
 }
+
+/* Estado explícito del puente Android nativo en Ajustes */
+.native-notification-status{font-weight:750;color:#25d366!important}
+#notification-state{padding:8px 2px;min-height:20px}
