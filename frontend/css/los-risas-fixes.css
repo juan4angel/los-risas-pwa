@@ -1,0 +1,30 @@
+/* Correcciones globales solicitadas para Android/WebView y shell móvil */
+body[data-page="inicio"]{background:var(--wa-bg,#0b141a)!important;color:var(--wa-text,#e9edef)!important}
+body[data-page="inicio"] #app{position:fixed;inset:0;width:100%;height:100dvh;height:100svh;display:flex;flex-direction:column;overflow:hidden;padding:0!important}
+body[data-page="inicio"] .topbar,body[data-page="inicio"] .sidebar,body[data-page="inicio"] .mobile-nav{display:none!important}
+body[data-page="inicio"] .wa-page-header{height:calc(58px + env(safe-area-inset-top));flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 16px 0;background:#111b21;color:#e9edef;border-bottom:1px solid #26353d}
+body[data-page="inicio"] .wa-page-header h1{font-size:1.35rem;margin:0;font-weight:700}
+body[data-page="inicio"] .app-layout{display:flex!important;flex:1;min-height:0;height:0;width:100%;margin:0!important;overflow:hidden;background:#0b141a}
+body[data-page="inicio"] .main-content{display:block;flex:1;min-height:0;width:100%;max-width:none;margin:0!important;padding:16px 14px 28px!important;overflow-y:auto;overscroll-behavior:contain;background:#0b141a;color:#e9edef}
+body[data-page="inicio"] .hero-panel,body[data-page="inicio"] .stat-card,body[data-page="inicio"] .lola-banner,body[data-page="inicio"] .memory-grid>*{background:#111b21!important;color:#e9edef!important;border-color:#26353d!important}
+body[data-page="inicio"] .hero-panel h1,body[data-page="inicio"] .section-heading h2,body[data-page="inicio"] .stat-card strong{color:#e9edef!important}
+body[data-page="inicio"] .hero-panel p,body[data-page="inicio"] .stat-card small,body[data-page="inicio"] .lola-banner p{color:#aebac1!important}
+body[data-page="inicio"] .wa-bottom-nav{height:calc(64px + env(safe-area-inset-bottom));flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:4px 8px env(safe-area-inset-bottom);background:#111b21;border-top:1px solid #26353d;z-index:20}
+body[data-page="inicio"] .wa-bottom-nav a{height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#aebac1;text-decoration:none;font-size:1.2rem}
+body[data-page="inicio"] .wa-bottom-nav a[aria-current="page"] .wa-tab-icon{background:#064e43;color:#d9fdd3;border-radius:18px;padding:3px 22px}
+body[data-page="inicio"] .wa-bottom-nav small{font-size:.68rem}
+.wa-overflow-menu:not([hidden]){display:flex!important;flex-direction:column!important;width:200px!important;min-width:200px!important;z-index:9999!important;gap:2px}
+.wa-overflow-menu:not([hidden]) a,.wa-overflow-menu:not([hidden]) button{display:block!important;width:100%!important;flex:0 0 auto!important;white-space:nowrap!important}
+body[data-page="chats"] .wa-search{background:#202c33!important}
+body[data-page="chats"] .wa-search input{background:transparent!important;color:#e9edef!important}
+body[data-page="chats"] .wa-chat-titlebar .wa-new-chat,body[data-page="chats"] #new-chat-btn{display:none!important}
+/* Teclado Android: el chat participa en el flujo flex de WebView; nada fixed dentro del panel */
+@media(max-width:767px){
+ body[data-page="chats"] .wa-chat-app.chat-open{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;flex:1 1 auto!important;z-index:auto!important}
+ body[data-page="chats"] .wa-chat-app.chat-open .wa-conversation{position:relative!important;inset:auto!important;display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;padding:0!important;overflow:hidden!important}
+ body[data-page="chats"] .wa-chat-app.chat-open .wa-conversation-inner{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;flex:1 1 auto!important;overflow:hidden!important}
+ body[data-page="chats"] .wa-chat-app.chat-open .wa-message-list{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+ body[data-page="chats"] .wa-chat-app.chat-open .wa-composer{flex:0 0 auto!important}
+ body[data-page="chats"] .wa-chat-app.chat-open .wa-chat-sidebar{display:none!important}
+ body[data-page="chats"]:has(.wa-chat-app.chat-open) .topbar,body[data-page="chats"]:has(.wa-chat-app.chat-open) .mobile-nav{display:none!important}
+}
