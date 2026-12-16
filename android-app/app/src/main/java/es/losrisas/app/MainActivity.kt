@@ -1,7 +1,6 @@
 package es.losrisas.app
 
 import android.Manifest
-import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -27,11 +26,13 @@ import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.activity.OnBackPressedCallback
 import java.util.concurrent.atomic.AtomicInteger
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var pendingRequest: PermissionRequest? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
