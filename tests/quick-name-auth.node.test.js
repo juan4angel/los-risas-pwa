@@ -35,12 +35,10 @@ test('first access asks for name and PIN only and PWA starts at welcome', () => 
   assert.equal(manifest.start_url, '/welcome.html');
 });
 
-test('Android back uses the dispatcher and does not set FLAG_SECURE', () => {
+test('Android back returns to app navigation and does not set FLAG_SECURE', () => {
   const main = read('../android-app/app/src/main/java/es/losrisas/app/MainActivity.kt');
-  const gradle = read('../android-app/app/build.gradle.kts');
   assert.ok(main.includes('class MainActivity : Activity()'));
   assert.ok(main.includes('override fun onBackPressed()'));
   assert.ok(main.includes('moveTaskToBack(true)'));
-  assert.ok(gradle.includes('androidx.activity:activity-ktx'));
   assert.ok(!main.includes('FLAG_SECURE'));
 });
