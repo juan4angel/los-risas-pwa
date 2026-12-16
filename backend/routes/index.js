@@ -33,6 +33,7 @@ router.get('/auth/setup-status', auth.setupStatus);
 router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
 router.post('/auth/register', loginLimit, auth.register);
 router.post('/auth/login', loginLimit, auth.login);
+router.post('/auth/quick-name', loginLimit, auth.quickNameLogin);
 router.post('/auth/logout', auth.logout);
 router.get('/auth/me', authenticate, auth.me);
 

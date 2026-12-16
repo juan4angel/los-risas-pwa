@@ -108,6 +108,53 @@ export async function register(req, res, next) {
   }
 }
 
+
+export async function quickNameLogin(req, res, next) {
+  const displayName = String(req.body?.name || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  const pin = String(req.body?.pin || '').trim();
+  if (!displayName || displayName.length > 60 || /[<>]/.test(displayName))
+    return res.status(400).json({ error: 'Escribe un nombre válido (máximo 60 caracteres).' });
+  if (!/^\d{4}$/.test(pin))
+    return res.status(400).json({ error: 'El PIN familiar debe tener exactamente 4 cifras.' });
+  const expected = Buffer.from(String(env.familyPin), 'utf8');
+  const supplied = Buffer.from(pin, 'utf8');
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied))
+    return res.status(401).json({ error: 'El PIN familiar no es correcto.' });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('los-risas-quick-name'))");
+    const existing = await client.query(
+      'SELECT * FROM users WHERE lower(trim(display_name))=lower($1) ORDER BY created_at ASC LIMIT 1 FOR UPDATE',
+      [displayName]
+    );
+    let user = existing.rows[0];
+    if (user && !user.is_active) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Esta cuenta familiar está desactivada.' });
+    }
+    if (!user) {
+      const base = displayName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 20) || 'familiar';
+      const username = (base + '.' + crypto.randomBytes(4).toString('hex')).slice(0, 32);
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+      const created = await client.query(
+        "INSERT INTO users(username,display_name,password_hash,role) VALUES($1,$2,$3,'familiar') RETURNING *",
+        [username, displayName, passwordHash]
+      );
+      user = created.rows[0];
+    }
+    await client.query('UPDATE users SET last_seen_at=NOW() WHERE id=$1', [user.id]);
+    await client.query('COMMIT');
+    res.cookie('lr_access', signAccessToken(user), sessionCookieOptions);
+    return res.status(existing.rows.length ? 200 : 201).json({ user: publicUser(user) });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    return next(error);
+  } finally { client.release(); }
+}
+
 export async function login(req, res, next) {
   try {
     const user = await verifyCredentials(req.body?.username || '', req.body?.password || '');
