@@ -195,8 +195,8 @@ async function setupChats(){
   safeOn(document.querySelector('#refresh-messages'),'click',()=>loadMessages().catch(e=>toast(e.message)));
   const chatMenu=document.querySelector('#chat-menu'),chatMenuButton=document.querySelector('#chat-menu-btn');
   safeOn(chatMenuButton,'click',()=>{if(!chatMenu)return;const open=chatMenu.classList.toggle('hidden')===false;chatMenuButton.setAttribute('aria-expanded',String(open));});
-  document.querySelector('#hide-chat-btn')?.addEventListener('click',()=>hideChat(activeChat));
-  document.addEventListener('click',e=>{if(!e.target.closest('#chat-menu')&&!e.target.closest('#chat-menu-btn')){chatMenu?.classList.add('hidden');chatMenuButton?.setAttribute('aria-expanded','false');}});
+  safeOn(document.querySelector('#hide-chat-btn'),'click',()=>hideChat(activeChat));
+  safeOn(document,'click',e=>{if(!e.target.closest('#chat-menu')&&!e.target.closest('#chat-menu-btn')){chatMenu?.classList.add('hidden');chatMenuButton?.setAttribute('aria-expanded','false');}});
   safeOn(document.querySelector('#new-chat-btn'),'click',async()=>{
     try{users=(await api('/users')).users||[];const members=document.querySelector('#chat-members');if(members)members.innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>'<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.display_name)+' (@'+escapeHtml(u.username)+')</option>').join('');if(dialog?.showModal)dialog.showModal();else toast('El formulario de nuevo chat no está disponible en esta pantalla.');}
     catch(error){toast(error.message)}
@@ -249,7 +249,7 @@ async function setupFamily(){
     }catch(err){toast(err.message)}
   }
   const dialog=document.querySelector('#invite-dialog');
-  document.querySelector('#invite-btn')?.addEventListener('click',()=>dialog.showModal());
+  safeOn(document.querySelector('#invite-btn'),'click',()=>dialog?.showModal?.());
   safeOn(document.querySelector('#invite-form'),'submit',async e=>{
     e.preventDefault();
     const data=Object.fromEntries(new FormData(e.currentTarget));
@@ -270,7 +270,7 @@ async function setupFamily(){
       toast('Invitación creada');
     }catch(err){toast(err.message)}
   });
-  document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+  document.querySelectorAll('[data-close-dialog]').forEach(b=>safeOn(b,'click',()=>b.closest('dialog')?.close()));
   await refresh();
 }
 async function setupAdmin(){
@@ -463,15 +463,15 @@ async function endCall(){
   if(activeCall){try{await api(`/calls/${activeCall.id}/end`,{method:'POST'})}catch{}}
   finishLocalCall('Llamada finalizada.');
 }
-document.querySelector('#logout-btn')?.addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'});
+safeOn(document.querySelector('#logout-btn'),'click',async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'});
 document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 let deferredInstallPrompt=null;
 const installButton=document.querySelector('#install-app');
 const installedMode=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if(installButton&&!installedMode)installButton.classList.remove('hidden');
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
-window.addEventListener('appinstalled',()=>{installButton?.classList.add('hidden');deferredInstallPrompt=null;toast('Los Risas ya está instalada en este móvil.');});
-installButton?.addEventListener('click',async()=>{
+safeOn(window,'beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
+safeOn(window,'appinstalled',()=>{installButton?.classList.add('hidden');deferredInstallPrompt=null;toast('Los Risas ya está instalada en este móvil.');});
+safeOn(installButton,'click',async()=>{
   if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;}
   else toast('En Chrome: abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».');
 });
