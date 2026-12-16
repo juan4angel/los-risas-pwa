@@ -13,7 +13,7 @@ export async function updateProfile(req, res, next) {
   try {
     const displayName = String(req.body.displayName || '').trim().slice(0, 60);
     const avatarFileId = req.body.avatarFileId ? String(req.body.avatarFileId) : null;
-    if (!displayName) return res.status(400).json({ error: 'El nombre no puede estar vacío.' });
+    if (displayName.length < 2 || displayName.length > 30) return res.status(400).json({ error: 'El nombre para mostrar debe tener entre 2 y 30 caracteres.' });
     if (avatarFileId) {
       const file = await query(
         `SELECT id FROM files
