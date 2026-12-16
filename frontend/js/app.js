@@ -49,6 +49,10 @@ async function setupChats(){
   const search=document.querySelector('#chat-search');
   const contacts=document.querySelector('#contact-results');
   const layout=document.querySelector('.wa-chat-app');
+  const syncChatViewport=()=>{if(window.visualViewport)layout.style.setProperty('--wa-vh',window.visualViewport.height+'px');};
+  syncChatViewport();
+  window.visualViewport?.addEventListener('resize',syncChatViewport);
+  window.addEventListener('orientationchange',syncChatViewport);
   const dialog=document.querySelector('#new-chat-dialog');
   const filterButtons=[...document.querySelectorAll('[data-chat-filter]')];
   let chats=[], users=[], activeFilter='all', activeChat=null, messageCache=new Map(), refreshing=false;
