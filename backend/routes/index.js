@@ -43,6 +43,7 @@ router.patch('/users/:id/role', allowRoles('fundador', 'administrador'), users.u
 router.post('/invitations', invitations.createInvitation);
 router.get('/invitations', allowRoles('fundador', 'administrador'), invitations.listInvitations);
 router.get('/chats', chats.getChats);
+router.patch('/chats/:id/hide', chats.hideChat;
 router.post('/chats', chats.createChat);
 router.get('/chats/:id/messages', chats.getMessages);
 router.post('/chats/:id/messages', chats.sendMessage);
