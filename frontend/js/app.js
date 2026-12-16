@@ -159,8 +159,8 @@ async function setupChats(){
   safeOn(contacts,'click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
   safeOn(search,'input',()=>{const q=search.value.trim().toLocaleLowerCase('es');renderList();showContacts(q);});
   filterButtons.forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.chatFilter;renderList();}));
-  safeOn(document.querySelector('#back-to-chats'),'click',()=>{layout.classList.remove('chat-open');document.querySelector('#message-input').blur();});
-  document.querySelector('#emoji-btn')?.addEventListener('click',()=>{const input=document.querySelector('#message-input');input.value+=' 😊';input.focus();});
+  safeOn(document.querySelector('#back-to-chats'),'click',()=>{layout?.classList.remove('chat-open');document.querySelector('#message-input')?.blur();});
+  safeOn(document.querySelector('#emoji-btn'),'click',()=>{const input=document.querySelector('#message-input');if(input){input.value+=' 😊';input.focus();}});
   safeOn(document.querySelector('#message-form'),'submit',async e=>{
     e.preventDefault();if(!activeChat)return;
     const input=document.querySelector('#message-input'),fileInput=document.querySelector('#message-file');if(!input)return;
@@ -191,10 +191,10 @@ async function setupChats(){
   document.querySelector('#hide-chat-btn')?.addEventListener('click',()=>hideChat(activeChat));
   document.addEventListener('click',e=>{if(!e.target.closest('#chat-menu')&&!e.target.closest('#chat-menu-btn')){chatMenu?.classList.add('hidden');chatMenuButton?.setAttribute('aria-expanded','false');}});
   safeOn(document.querySelector('#new-chat-btn'),'click',async()=>{
-    try{users=(await api('/users')).users||[];document.querySelector('#chat-members').innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>'<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.display_name)+' (@'+escapeHtml(u.username)+')</option>').join('');dialog.showModal();}
+    try{users=(await api('/users')).users||[];const members=document.querySelector('#chat-members');if(members)members.innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>'<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.display_name)+' (@'+escapeHtml(u.username)+')</option>').join('');if(dialog?.showModal)dialog.showModal();else toast('El formulario de nuevo chat no está disponible en esta pantalla.');}
     catch(error){toast(error.message)}
   });
-  safeOn(document.querySelector('#new-chat-type'),'change',e=>document.querySelector('#new-chat-title-label').classList.toggle('hidden',e.target.value!=='group'));
+  safeOn(document.querySelector('#new-chat-type'),'change',e=>document.querySelector('#new-chat-title-label')?.classList.toggle('hidden',e.target.value!=='group'));
   safeOn(document.querySelector('#new-chat-form'),'submit',async e=>{
     e.preventDefault();const type=document.querySelector('#new-chat-type')?.value||'direct',members=document.querySelector('#chat-members');const memberIds=[...(members?.selectedOptions||[])].map(o=>o.value);
     try{if(type==='direct'&&memberIds.length!==1)throw new Error('Selecciona exactamente un familiar para un chat individual.');if(type==='group'&&!memberIds.length)throw new Error('Selecciona al menos un familiar para el grupo.');
