@@ -200,6 +200,7 @@ async function setupChats(){
     if(message.sender_id!==currentUser.id){
       const bridge=window.AndroidBridge;
       if(bridge?.showNotification)bridge.showNotification('Nuevo mensaje · Los Risas',message.body||('Mensaje de '+(message.sender_name||'un familiar')),'/chats.html');
+      if(bridge?.playToneAndVibrate&&localStorage.getItem('losrisas_sound')!=='off')bridge.playToneAndVibrate();
     }
     if(activeChat?.id===message.chat_id){loadMessages({preserveScroll:true}).catch(()=>{});}
     else{const item=chats.find(c=>c.id===message.chat_id);if(item){item.last_message=message.body;item.last_message_at=message.created_at;item.last_sender_id=message.sender_id;}refreshChats();}
