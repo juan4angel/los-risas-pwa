@@ -1,4 +1,4 @@
-const CACHE = 'los-risas-shell-v3';
+const CACHE = 'los-risas-shell-v4';
 const SHELL = [
   '/', '/login.html', '/chats.html', '/llamadas.html', '/estados.html',
   '/recuerdos.html', '/familia.html', '/perfil.html', '/manifest.json',
@@ -45,5 +45,19 @@ self.addEventListener('fetch', event => {
       if (request.mode === 'navigate') return (await cache.match('/login.html')) || offlinePage();
       return new Response('', { status: 503, statusText: 'Sin conexión' });
     }
+  })());
+});
+
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = new URL('/chats.html', self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('navigate' in client) await client.navigate(targetUrl);
+      return client.focus();
+    }
+    return self.clients.openWindow(targetUrl);
   })());
 });
