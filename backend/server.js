@@ -17,6 +17,7 @@ import { notFound, errorHandler } from './middleware/error-handler.js';
 
 // Migración aditiva y segura para contadores de mensajes no leídos.
 await pool.query('ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW()');
+await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_approved BOOLEAN NOT NULL DEFAULT TRUE');
 
 const app = express();
 const server = http.createServer(app);
