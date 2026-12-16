@@ -55,7 +55,7 @@ export async function rejectPinRequest(req,res,next) {
 export async function setUserPin(req,res,next) {
   try {
     const raw=req.body?.pin;
-    if(raw!==null&&raw!==''&&(typeof raw!=='string'||!/^\\d{4}$/.test(raw)))
+    if(raw!==null&&raw!==''&&(typeof raw!=='string'||!/^\d{4}$/.test(raw)))
       return res.status(400).json({error:'El PIN debe tener exactamente 4 cifras o dejarse vacío para borrarlo.'});
     const pinHash=raw===null||raw===''?null:await bcrypt.hash(raw,12);
     const {rows}=await query(
