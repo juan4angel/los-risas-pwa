@@ -1,4 +1,4 @@
-const CACHE = 'los-risas-shell-v5';
+const CACHE = 'los-risas-shell-v6';
 const SHELL = [
   '/', '/login.html', '/chats.html', '/llamadas.html', '/estados.html',
   '/recuerdos.html', '/familia.html', '/perfil.html', '/manifest.json',

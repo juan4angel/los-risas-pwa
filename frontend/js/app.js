@@ -319,11 +319,11 @@ async function configurePeer(targetUserId){
   peer=new RTCPeerConnection({iceServers});
   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callType==='video'});
   localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
-  peer.ontrack=e=>{document.querySelector('#remote-video').srcObject=e.streams[0]};
+  peer.ontrack=e=>{const video=document.querySelector('#remote-video');video.srcObject=e.streams[0];video.classList.add('video-active')};
   peer.onicecandidate=e=>{
     if(e.candidate&&activeCall)socket?.emit('call:signal',{callId:activeCall.id,targetUserId,signal:{candidate:e.candidate}});
   };
-  document.querySelector('#local-video').srcObject=localStream;
+  const localVideo=document.querySelector('#local-video');localVideo.srcObject=localStream;localVideo.classList.add('video-active');
   document.querySelector('#end-call').classList.remove('hidden');
 }
 async function sendCallOffer(){
@@ -366,7 +366,7 @@ async function acceptIncoming(payload){
 }
 function finishLocalCall(message){
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
-  document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;
+  document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;document.querySelector('#local-video').classList.remove('video-active');document.querySelector('#remote-video').classList.remove('video-active');
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
   activeCall=null;pendingOffer=null;iceQueue=[];pendingAccepted=false;pendingAcceptedCallId=null;setText('#call-status',message);refreshCallHistory();
 }
