@@ -47,3 +47,15 @@ body[data-page="estados"] input[type="file"]{display:block;width:100%;max-width:
 body[data-page="estados"] input[type="file"]::file-selector-button{margin-right:10px;padding:9px 12px;background:#233138;color:#e9edef;border:1px solid #45545d;border-radius:9px;font-weight:700}
 body[data-page="llamadas"] video:not(.video-active){display:none!important}
 body[data-page="llamadas"] video.video-active{display:block;width:100%;max-height:42vh;object-fit:contain;background:#0b141a;border-radius:14px;margin-top:10px}
+
+/* Navigation hierarchy and chat fullscreen correction */
+body[data-page="chats"] .wa-chat-titlebar{display:flex;justify-content:space-between;align-items:center;min-height:62px;padding-top:calc(10px + env(safe-area-inset-top));}
+body[data-page="chats"] .wa-chat-titlebar h1{font-size:1.45rem;font-weight:700;letter-spacing:-.3px;color:#e9edef}
+body[data-page="chats"] .wa-chat-titlebar .wa-header-actions{margin-left:auto}
+body[data-page="chats"]:has(.wa-chat-app.chat-open) .wa-bottom-nav,
+body[data-page="chats"]:has(.wa-chat-app.chat-open) .wa-floating-new{display:none!important}
+body[data-page="chats"] .wa-conversation{min-height:0}
+body[data-page="chats"] .wa-conversation-inner{display:flex;flex-direction:column;min-height:0;height:100%;padding:0!important}
+body[data-page="chats"] .wa-composer{position:sticky;bottom:0;z-index:5;background:#0b141a;padding:8px 10px max(8px,env(safe-area-inset-bottom));}
+body[data-page="chats"] .wa-composer input{min-width:0;font-size:16px!important}
+body[data-page="chats"] .wa-message-list{overscroll-behavior:contain}
