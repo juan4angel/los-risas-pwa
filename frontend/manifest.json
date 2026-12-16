@@ -8,16 +8,62 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f8f6",
-  "theme_color": "#176b87",
-  "categories": ["social", "lifestyle"],
+  "background_color": "#0b141a",
+  "theme_color": "#111b21",
+  "categories": [
+    "social",
+    "lifestyle"
+  ],
   "icons": [
-    {"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
-    {"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ],
   "shortcuts": [
-    {"name":"Conversaciones","short_name":"Chats","url":"/chats.html","icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"}]},
-    {"name":"Llamadas","short_name":"Llamadas","url":"/llamadas.html","icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"}]},
-    {"name":"Recuerdos","short_name":"Recuerdos","url":"/recuerdos.html","icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"}]}
+    {
+      "name": "Conversaciones",
+      "short_name": "Chats",
+      "url": "/chats.html",
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Llamadas",
+      "short_name": "Llamadas",
+      "url": "/llamadas.html",
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Recuerdos",
+      "short_name": "Recuerdos",
+      "url": "/recuerdos.html",
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -10,6 +10,7 @@ export async function listChats(userId) {
     `SELECT c.id,c.title,c.type,c.created_at,
       latest.body AS last_message,
       latest.created_at AS last_message_at,
+      latest.sender_id AS last_sender_id,
       COALESCE((
         SELECT json_agg(json_build_object('id',u.id,'display_name',u.display_name,'username',u.username)
                         ORDER BY u.display_name)
@@ -20,7 +21,7 @@ export async function listChats(userId) {
      FROM chats c
      JOIN chat_members cm ON cm.chat_id=c.id
      LEFT JOIN LATERAL (
-       SELECT m.body,m.created_at
+       SELECT m.body,m.created_at,m.sender_id
        FROM messages m
        WHERE m.chat_id=c.id AND m.deleted_at IS NULL
        ORDER BY m.created_at DESC
