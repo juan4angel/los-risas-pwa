@@ -1,6 +1,7 @@
 package es.losrisas.app
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,13 +27,10 @@ import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
-import androidx.activity.OnBackPressedCallback
 import java.util.concurrent.atomic.AtomicInteger
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     private lateinit var web: WebView
     private var pendingRequest: PermissionRequest? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -113,13 +111,6 @@ class MainActivity : ComponentActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         setContentView(web)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                web.evaluateJavascript(
-                    "(function(){return window.__losRisasHandleBack ? window.__losRisasHandleBack() : false})()"
-                ) { handled -> if (handled != "true") moveTaskToBack(true) }
-            }
-        })
         if (savedInstanceState == null) {
             val firstLaunch = !getSharedPreferences("los_risas_app", MODE_PRIVATE).getBoolean("welcome_seen", false)
             val target = intent.getStringExtra("notification_url")
@@ -345,6 +336,19 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
+    }
+
+    override fun onBackPressed() {
+        if (!::web.isInitialized) {
+            moveTaskToBack(true)
+            return
+        }
+        // El historial interno de WebView no representa la navegación de la app.
+        web.evaluateJavascript(
+            "(function(){return window.__losRisasHandleBack ? window.__losRisasHandleBack() : false})()"
+        ) { handled ->
+            if (handled != "true") moveTaskToBack(true)
+        }
     }
 
     override fun onDestroy() {
