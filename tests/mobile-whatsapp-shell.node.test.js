@@ -20,10 +20,10 @@ test('PWA shell is versioned v6 and includes the settings screen', async () => {
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
   assert.match(sw, /los-risas-shell-v6/);
   assert.match(sw, /\/ajustes\.html/);
-  assert.equal(manifest.start_url, '/chats.html');
+  assert.equal(manifest.start_url, '/');
 });
 
-test('settings include theme, generated tones, vibration and notification permission controls', async () => {
+test('home page shares the mobile shell and Android capture/keyboard fixes are present', async () => {\n  const [home, shell, activity, fixes] = await Promise.all([read('../frontend/index.html'), read('../frontend/js/mobile-shell.js'), read('../android-app/app/src/main/java/es/losrisas/app/MainActivity.kt'), read('../frontend/css/los-risas-fixes.css')]);\n  assert.match(home, /mobile-shell\\.js/);\n  assert.match(shell, /'inicio','chats','estados','llamadas'/);\n  assert.doesNotMatch(activity, /FLAG_SECURE/);\n  assert.match(activity, /onrender\\.com\\/\"/);\n  assert.match(fixes, /flex-direction:column/);\n  assert.match(fixes, /z-index:9999/);\n});\n\ntest('settings include theme, generated tones, vibration and notification permission controls', async () => {
   const shell = await read('../frontend/js/mobile-shell.js');
   const html = await read('../frontend/ajustes.html');
   for (const token of ['Modo oscuro','Modo claro / blanco','Clásico Pop','Nota Suave','Campana','Doble Toque','Silencio','navigator.vibrate','Notification.requestPermission']) assert.ok(shell.includes(token), token);
