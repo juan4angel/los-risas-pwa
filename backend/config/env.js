@@ -15,7 +15,7 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || '',
   sessionDays: number(process.env.SESSION_DAYS, 365),
   familyPin: /^\\d{4}$/.test(process.env.FAMILY_PIN || '') ? process.env.FAMILY_PIN : '1234',
-  cookieSecure: process.env.COOKIE_SECURE === 'true',
+  cookieSecure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
   cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   passwordMinLength: number(process.env.PASSWORD_MIN_LENGTH, 8),
