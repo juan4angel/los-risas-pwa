@@ -90,6 +90,19 @@ app.use(errorHandler);
 
 async function start() {
   await pool.query('SELECT 1');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id);
+    ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
+  `);
   if (env.nodeEnv === 'production') await ensureStorageBucket();
   server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
