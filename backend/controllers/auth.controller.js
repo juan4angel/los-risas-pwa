@@ -85,8 +85,8 @@ export async function register(req, res, next) {
 
     const passwordHash = await bcrypt.hash(req.body.password, 12);
     const { rows } = await client.query(
-      `INSERT INTO users(username,display_name,password_hash,role,invitation_id,phone)
-       VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,
+      `INSERT INTO users(username,display_name,password_hash,role,invitation_id,phone,is_approved)
+       VALUES($1,$2,$3,$4,$5,$6,FALSE) RETURNING *`,
       [valid.username, valid.displayName, passwordHash, invitation.role, invitation.id, invitation.phone]
     );
     const consumed = await client.query(
