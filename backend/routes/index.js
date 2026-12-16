@@ -17,6 +17,7 @@ import * as calls from '../controllers/calls.controller.js';
 import { upload } from '../middleware/upload.js';
 
 const router = Router();
+const recoveryLimit = rateLimit({windowMs:15*60*1000,limit:3,standardHeaders:true,legacyHeaders:false,handler:(_req,res)=>res.status(429).json({error:'Ya has enviado varias solicitudes. Espera 15 minutos antes de volver a pedir acceso.'})});
 const loginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: env.loginRateLimitMax,
@@ -34,7 +35,7 @@ router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
 router.post('/auth/register', loginLimit, auth.register);
 router.post('/auth/login', loginLimit, auth.login);
 router.post('/auth/quick-name', loginLimit, auth.quickNameLogin);
-router.post('/auth/pin-access', loginLimit, auth.requestPinAccess);
+router.post('/auth/pin-access', recoveryLimit, auth.requestPinAccess);
 router.get('/auth/pin-access/:id', auth.pinAccessStatus);
 router.post('/auth/pin-access/:id/reset', auth.setPinAfterApproval);
 router.post('/auth/logout', auth.logout);
