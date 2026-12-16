@@ -1,4 +1,4 @@
-import {api,json} from './api.js';
+import {api,json,toast} from './api.js';
 const form=document.querySelector('#quick-name-form');
 const error=document.querySelector('#auth-error');
 form?.addEventListener('submit',async event=>{
