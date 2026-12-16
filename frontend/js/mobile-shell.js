@@ -12,7 +12,7 @@ function installShell(){
   if(page==='chats'){const search=document.createElement('button');search.className='wa-menu-button';search.type='button';search.textContent='⌕';search.setAttribute('aria-label','Buscar');search.onclick=()=>document.querySelector('#chat-search')?.focus();actions.append(search)}
   const menu=document.createElement('div');menu.className='wa-menu-wrap';menu.innerHTML='<button class="wa-menu-button" type="button" aria-label="Abrir menú" aria-expanded="false">⋮</button><div class="wa-overflow-menu" hidden></div>';
   const menuButton=menu.querySelector('button'),menuBox=menu.querySelector('.wa-overflow-menu');
-  menuItems.forEach(([href,label])=>{const a=document.createElement('a');a.href=href;a.textContent=label;menuBox.append(a)});
+  menuItems.forEach(([href,label])=>{const a=document.createElement('a');a.href=href;a.textContent=label;if(href==='/admin.html')a.className='admin-only hidden';menuBox.append(a)});
   const logout=document.createElement('button');logout.type='button';logout.textContent='Cerrar sesión';logout.onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'};menuBox.append(logout);
   menuButton.onclick=()=>{menuBox.hidden=!menuBox.hidden;menuButton.setAttribute('aria-expanded',String(!menuBox.hidden))};
   document.addEventListener('click',e=>{if(!menu.contains(e.target)){menuBox.hidden=true;menuButton.setAttribute('aria-expanded','false')}});
@@ -33,5 +33,5 @@ async function settingsPage(){
  try{const r=await api('/auth/me');root.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user.role)))}catch{}
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-applyTheme();installShell();if(page==='ajustes')settingsPage();
+applyTheme();installShell();\napi('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});\nif(page==='ajustes')settingsPage();
 if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{if(localStorage.getItem('losrisas_sound')!=='off')playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');if(localStorage.getItem('losrisas_vibrate')!=='off'&&navigator.vibrate)navigator.vibrate([200,100,200]);if('Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:m.body||'Nuevo mensaje familiar',icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id})})}
