@@ -7,8 +7,8 @@ async function init(){
   if(page==='login')return;
   try{
     const result=await api('/auth/me');currentUser=result.user;
-    document.querySelector('#current-user').textContent=`Hola, ${currentUser.displayName}`;
-    document.querySelector('#logout-btn').classList.remove('hidden');
+    const userChip=document.querySelector('#current-user');if(userChip)userChip.textContent=`Hola, ${currentUser.displayName}`;
+    document.querySelector('#logout-btn')?.classList.remove('hidden');
     document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!['fundador','administrador'].includes(currentUser.role)));
     document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===page));
     applySettings();
@@ -17,7 +17,7 @@ async function init(){
       socket.on('connect_error',()=>{});
     }
     await loadPage();
-  }catch(error){if(!location.pathname.endsWith('login.html'))location.href='/login.html'}
+  }catch(error){toast(error.message||'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.');}
 }
 async function applySettings(){
   try{const {settings}=await api('/settings');document.body.classList.toggle('dark-mode',!!settings.darkMode);document.body.classList.toggle('reduce-motion',!!settings.reduceMotion);document.body.classList.toggle('grandma-mode',!!settings.grandmaMode)}catch{}
