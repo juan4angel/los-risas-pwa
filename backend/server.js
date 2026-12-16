@@ -90,6 +90,7 @@ app.use(errorHandler);
 
 async function start() {
   await pool.query('SELECT 1');
+  await pool.query('ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS hidden_at TIMESTAMPTZ');
   if (env.nodeEnv === 'production') await ensureStorageBucket();
   server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
