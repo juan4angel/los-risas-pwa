@@ -282,7 +282,7 @@ async function setupCalls(){
     const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
     if(window.AndroidBridge?.showNotification){
       window.AndroidBridge.showNotification('Llamada entrante · Los Risas',incomingText,'/llamadas.html');
-      if(document.visibilityState!=='hidden')window.AndroidBridge.playToneAndVibrate();
+      window.AndroidBridge.startCallToneAndVibrate();
     }
     pendingOffer=payload;
     setText('#call-status',`${payload.fromName||'Un familiar'} te está llamando (${payload.type==='video'?'vídeo':'voz'}).`);
@@ -293,6 +293,7 @@ async function setupCalls(){
     accept.onclick=()=>acceptIncoming(payload);
   });
   socket?.on('call:accepted',async payload=>{
+    window.AndroidBridge?.stopCallToneAndVibrate();
     if(!activeCall||payload.callId!==activeCall.id){pendingAcceptedCallId=payload.callId;return;}
     if(!peer){pendingAccepted=true;return;}
     await sendCallOffer();
@@ -348,6 +349,7 @@ async function startCall(targetUserId,type){
   callType=type;callTarget=targetUserId;pendingAccepted=false;pendingAcceptedCallId=null;
   const {call}=await api('/calls',json('POST',{targetUserId,type}));
   activeCall=call;socket?.emit('call:join',call.id);
+  window.AndroidBridge?.startCallToneAndVibrate();
   try{
     await configurePeer(targetUserId);
     if(pendingAccepted||pendingAcceptedCallId===call.id){pendingAccepted=false;pendingAcceptedCallId=null;await sendCallOffer();}
@@ -363,6 +365,7 @@ async function acceptIncoming(payload){
   try{
     if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw new Error('Las llamadas necesitan un navegador compatible y HTTPS.');
     // Prepara el audio/vídeo antes de aceptar para no perder la oferta del otro móvil.
+    window.AndroidBridge?.stopCallToneAndVibrate();
     activeCall={id:payload.callId};callTarget=payload.fromUserId;callType=payload.type;pendingAccepted=false;
     await configurePeer(payload.fromUserId);
     const {call}=await api(`/calls/${payload.callId}/accept`,{method:'POST'});
@@ -375,6 +378,7 @@ async function acceptIncoming(payload){
   }
 }
 function finishLocalCall(message){
+  window.AndroidBridge?.stopCallToneAndVibrate();
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
   document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;document.querySelector('#local-video').classList.remove('video-active');document.querySelector('#remote-video').classList.remove('video-active');
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
