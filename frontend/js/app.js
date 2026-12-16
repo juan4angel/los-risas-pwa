@@ -78,7 +78,7 @@ async function setupChats(){
       return '<button type="button" class="wa-chat-row '+(activeChat?.id===c.id?'active ':'')+(unread?'is-unread':'')+'" data-chat-id="'+escapeHtml(c.id)+'">'+
         '<span class="wa-avatar">'+(person?.avatar_url?'<img src="'+escapeHtml(person.avatar_url)+'" alt="">':escapeHtml(initials(title)))+'</span>'+
         '<span class="wa-row-copy"><span class="wa-name-line"><strong>'+escapeHtml(title)+'</strong><time>'+escapeHtml(time)+'</time></span>'+
-        '<span class="wa-preview-line"><small>'+escapeHtml(preview)+'</small><span class="wa-row-meta">'+(saved?'<span class="wa-star" aria-label="Guardado">★</span>':'')+(unread?'<span class="wa-unread-dot" aria-label="No leído"></span>':'')+'</span></span></span></button>';
+        '<span class="wa-preview-line"><small>'+escapeHtml(preview)+'</small><span class="wa-row-meta">'+'<button type="button" class="wa-star-toggle '+(saved?'is-saved':'')+'" data-save-chat="'+escapeHtml(c.id)+'" aria-label="'+(saved?'Quitar de guardados':'Guardar conversación')+'" title="'+(saved?'Quitar de guardados':'Guardar conversación')+'">'+(saved?'★':'☆')+'</button>'+(unread?'<span class="wa-unread-dot" aria-label="No leído"></span>':'')+'</span></span></span></button>';
     }).join(''):'<div class="wa-empty">'+(activeFilter==='unread'?'No tienes conversaciones sin leer.':activeFilter==='saved'?'Aún no has guardado chats.':activeFilter==='groups'?'Todavía no hay grupos.':'No hay conversaciones que coincidan. Empieza un chat con el botón +.')+'</div>';
     filterButtons.forEach(b=>{const active=b.dataset.chatFilter===activeFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
   }
@@ -132,7 +132,7 @@ async function setupChats(){
     catch(error){toast(error.message)}
     finally{refreshing=false;}
   }
-  list.addEventListener('click',e=>{const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
+  list.addEventListener('click',e=>{const save=e.target.closest('[data-save-chat]');if(save){e.stopPropagation();const id=save.dataset.saveChat,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');return;}const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
   contacts.addEventListener('click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
   search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('es');renderList();showContacts(q);});
   filterButtons.forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.chatFilter;renderList();}));
@@ -169,11 +169,6 @@ async function setupChats(){
   document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   document.querySelector('#chat-list').addEventListener('click',e=>{
     const row=e.target.closest('[data-chat-id]');if(row&&e.target.closest('.wa-row-meta')){e.preventDefault();}
-  });
-  document.querySelector('#chat-list').addEventListener('contextmenu',e=>{
-    const row=e.target.closest('[data-chat-id]');if(!row)return;e.preventDefault();
-    const id=row.dataset.chatId,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];
-    localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');
   });
   socket?.on('message:new',message=>{
     if(activeChat?.id===message.chat_id){loadMessages({preserveScroll:true}).catch(()=>{});}
