@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -22,12 +21,11 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private var pendingRequest: PermissionRequest? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private val appUrl = "https://los-risas-familia-2xzf.onrender.com/chats.html"
+    private val appUrl = "https://los-risas-familia-2xzf.onrender.com/"
     private val fileChooserRequestCode = 72
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         window.statusBarColor = Color.rgb(11, 20, 26)
         window.navigationBarColor = Color.rgb(11, 20, 26)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
