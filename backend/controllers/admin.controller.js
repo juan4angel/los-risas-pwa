@@ -2,7 +2,7 @@ import { query } from '../config/database.js';
 export async function dashboard(req,res,next) {
   try {
     const [users,chats,messages,memories]=await Promise.all([
-      query('SELECT COUNT(*)::int AS count FROM users WHERE is_active=true'),
+      query('SELECT COUNT(*)::int AS count FROM users WHERE is_active=true AND is_approved=true'),
       query('SELECT COUNT(*)::int AS count FROM chats'),
       query('SELECT COUNT(*)::int AS count FROM messages'),
       query('SELECT COUNT(*)::int AS count FROM memories')
