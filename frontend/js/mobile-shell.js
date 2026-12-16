@@ -3,24 +3,23 @@ const page=document.body.dataset.page;
 const paths=[['chats','/chats.html','Chats','💬'],['estados','/estados.html','Momentos','◉'],['llamadas','/llamadas.html','Llamadas','☎']];
 const menuItems=[['/','Inicio'],['/familia.html','Familia'],['/perfil.html','Mi perfil'],['/admin.html','Administración','admin'],['/ajustes.html','Ajustes']];
 function installShell(){
- if(page!=='chats')return;
  const app=document.querySelector('#app');if(!app)return;
- const title=document.querySelector('.wa-chat-titlebar');
- if(title&&!title.querySelector('.wa-header-actions')){
+ const isMain=['chats','estados','llamadas'].includes(page);if(!isMain)return;
+ const title=page==='chats'?document.querySelector('.wa-chat-titlebar'):null;
+ const header=title||(()=>{let h=app.querySelector('.wa-page-header');if(!h){h=document.createElement('header');h.className='wa-page-header';h.innerHTML='<h1>Los Risas</h1>';const layout=app.querySelector('.app-layout');app.insertBefore(h,layout||app.firstChild)}return h})();
+ if(!header.querySelector('.wa-header-actions')){
   const actions=document.createElement('div');actions.className='wa-header-actions';
-  const search=document.createElement('button');search.className='wa-menu-button';search.type='button';search.textContent='⌕';search.setAttribute('aria-label','Buscar');search.onclick=()=>document.querySelector('#chat-search')?.focus();
+  if(page==='chats'){const search=document.createElement('button');search.className='wa-menu-button';search.type='button';search.textContent='⌕';search.setAttribute('aria-label','Buscar');search.onclick=()=>document.querySelector('#chat-search')?.focus();actions.append(search)}
   const menu=document.createElement('div');menu.className='wa-menu-wrap';menu.innerHTML='<button class="wa-menu-button" type="button" aria-label="Abrir menú" aria-expanded="false">⋮</button><div class="wa-overflow-menu" hidden></div>';
   const menuButton=menu.querySelector('button'),menuBox=menu.querySelector('.wa-overflow-menu');
-  menuItems.forEach(([href,label,role])=>{if(role==='admin')return;const a=document.createElement('a');a.href=href;a.textContent=label;menuBox.append(a)});
-  const admin=document.createElement('a');admin.href='/admin.html';admin.textContent='Administración';admin.className='admin-only hidden';menuBox.append(admin);
+  menuItems.forEach(([href,label])=>{const a=document.createElement('a');a.href=href;a.textContent=label;menuBox.append(a)});
   const logout=document.createElement('button');logout.type='button';logout.textContent='Cerrar sesión';logout.onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'};menuBox.append(logout);
   menuButton.onclick=()=>{menuBox.hidden=!menuBox.hidden;menuButton.setAttribute('aria-expanded',String(!menuBox.hidden))};
   document.addEventListener('click',e=>{if(!menu.contains(e.target)){menuBox.hidden=true;menuButton.setAttribute('aria-expanded','false')}});
-  actions.append(search,menu);title.append(actions);
+  actions.append(menu);header.append(actions);
  }
- let nav=document.querySelector('.wa-bottom-nav');if(!nav){nav=document.createElement('nav');nav.className='wa-bottom-nav';nav.setAttribute('aria-label','Secciones principales');paths.forEach(([key,url,label,icon])=>{const a=document.createElement('a');a.href=url;a.dataset.section=key;a.innerHTML='<span class="wa-tab-icon">'+icon+'</span><small>'+label+'</small>';if((key==='chats'&&page==='chats')||(key==='estados'&&page==='estados')||(key==='llamadas'&&page==='llamadas'))a.setAttribute('aria-current','page');nav.append(a)});app.append(nav)}
- let floating=document.querySelector('.wa-floating-new');if(!floating){floating=document.createElement('button');floating.className='wa-floating-new';floating.type='button';floating.textContent='+';floating.setAttribute('aria-label','Nuevo chat');floating.onclick=()=>document.querySelector('#new-chat-btn')?.click();app.append(floating)}
- document.querySelectorAll('.wa-chat-row').forEach(row=>{if(row.dataset.mobileActionsBound)return;row.dataset.mobileActionsBound='1';let timer;row.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{const id=row.dataset.chatId;if(!id)return;const save=confirm('Guardar esta conversación?\nAceptar = Guardar · Cancelar = Ocultar chat');if(save){const b=row.querySelector('[data-save-chat]');b?.click()}else if(confirm('¿Ocultar esta conversación de tu lista?'))toast('Para ocultar usa el menú de conversación disponible en la lista.');},650)});['pointerup','pointerleave','pointercancel'].forEach(ev=>row.addEventListener(ev,()=>clearTimeout(timer))) });
+ let nav=document.querySelector('.wa-bottom-nav');if(!nav){nav=document.createElement('nav');nav.className='wa-bottom-nav';nav.setAttribute('aria-label','Secciones principales');paths.forEach(([key,url,label,icon])=>{const a=document.createElement('a');a.href=url;a.dataset.section=key;a.innerHTML='<span class="wa-tab-icon">'+icon+'</span><small>'+label+'</small>';if(key===page)a.setAttribute('aria-current','page');nav.append(a)});app.append(nav)}
+ if(page==='chats'){let floating=document.querySelector('.wa-floating-new');if(!floating){floating=document.createElement('button');floating.className='wa-floating-new';floating.type='button';floating.textContent='+';floating.setAttribute('aria-label','Nuevo chat');floating.onclick=()=>document.querySelector('#new-chat-btn')?.click();app.append(floating)}}
 }
 function playTone(kind){if(kind==='Silencio')return;const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),notes={ 'Clásico Pop':[880,660], 'Nota Suave':[523], 'Campana':[1046,784], 'Doble Toque':[660,880] }[kind]||[880];notes.forEach((f,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=f;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.16);gain.gain.exponentialRampToValueAtTime(.11,ctx.currentTime+i*.16+.015);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.16+.2);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.16);osc.stop(ctx.currentTime+i*.16+.22)});setTimeout(()=>ctx.close(),900)}
 function applyTheme(){const theme=localStorage.getItem('losrisas_theme')||'dark';document.body.classList.toggle('wa-light',theme==='light');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#ffffff':'#0b141a'}
