@@ -7,6 +7,7 @@ async function init(){
   if(page==='login')return;
   try{
     const result=await api('/auth/me');currentUser=result.user;
+    if(currentUser.forcePasswordChange){location.replace('/cambiar-clave.html?required=1');return;}
     if(currentUser.isApproved===false){
       localStorage.setItem('losrisas_account_state','pending');
       location.replace('/login.html?pending=1');
@@ -76,7 +77,7 @@ async function setupChats(){
   async function refresh(){try{const data=await api('/chats');chats=data.chats||[];render()}catch(e){toast(e.message)}}
   async function openChat(chat){
     activeChat=chat;document.querySelector('.chat-layout')?.classList.add('chat-open');document.querySelector('#chat-placeholder').classList.add('hidden');document.querySelector('#conversation').classList.remove('hidden');
-    const people=chat.participants||[];setText('#conversation-title',titleOf(chat));setText('#conversation-subtitle',chat.type==='direct'?(people[0]?.username?'@'+people[0].username:'Conversación privada'):(people.length+1)+' participantes');
+    const people=chat.participants||[];setText('#conversation-title',titleOf(chat));setText('#conversation-subtitle',chat.type==='direct'?(people[0]?.display_name||'Conversación privada'):(people.length+1)+' participantes');
     socket?.emit('chat:join',chat.id);try{await api('/chats/'+chat.id+'/read',{method:'PATCH'})}catch{}await loadMessages();render();
   }
   async function loadMessages(){if(!activeChat)return;const data=await api('/chats/'+activeChat.id+'/messages'),area=document.querySelector('#message-list');area.innerHTML=data.messages.map(renderMessage).join('');area.scrollTop=area.scrollHeight;await refresh()}
@@ -114,32 +115,17 @@ async function setupFamily(){
   async function refresh(){
     try{
       const {members}=await api('/family');
-      list.innerHTML=members.length?members.map(m=>'<article class="family-card"><div class="family-avatar">'+(m.role==='infantil'?'🧒':m.role==='fundador'?'👑':'🙂')+'</div><h3>'+escapeHtml(m.display_name)+'</h3><small>@'+escapeHtml(m.username)+' · '+escapeHtml(m.role)+'</small>'+(m.phone?'<p class="tiny">📞 '+escapeHtml(m.phone)+'</p>':'')+'<a class="button button-secondary" href="/chats.html">Conversaciones</a></article>').join(''):'<div class="empty-state">Aún no hay familiares registrados. Invita a alguien para que aparezca aquí como contacto.</div>';
+      list.innerHTML=members.length?members.map(m=>'<article class="family-card"><div class="family-avatar">'+(m.role==='infantil'?'🧒':m.role==='fundador'?'👑':'🙂')+'</div><h3>'+escapeHtml(m.display_name)+'</h3><small>'+escapeHtml(m.role==='fundador'?'Fundador':m.role==='administrador'?'Administrador':m.role==='infantil'?'Infantil':'Familiar')+'</small><a class="button button-secondary" href="/chats.html">Conversaciones</a></article>').join(''):'<div class="empty-state">Todavía no hay familiares aprobados.</div>';
     }catch(err){toast(err.message)}
   }
-  const dialog=document.querySelector('#invite-dialog');
-  document.querySelector('#invite-btn')?.addEventListener('click',()=>dialog.showModal());
-  document.querySelector('#invite-form').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const data=Object.fromEntries(new FormData(e.currentTarget));
-    try{
-      const result=await api('/invitations',json('POST',data));
-      const inviteUrl=location.origin+'/login.html?invite='+encodeURIComponent(result.code);
-      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+inviteUrl+'. El código ya aparecerá rellenado. Crea tu propio usuario y contraseña para entrar. La invitación caduca en '+result.expiresInDays+' días.';
-      const resultBox=document.querySelector('#invite-result');
-      resultBox.replaceChildren();
-      const note=document.createElement('p');note.textContent='Código de invitación: '+result.code;
-      const url=document.createElement('p');url.className='tiny';url.textContent=inviteUrl;
-      const copy=document.createElement('button');copy.type='button';copy.className='button button-secondary full';copy.textContent='Copiar enlace de invitación';
-      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(inviteUrl);toast('Enlace copiado. Ya puedes enviarlo.')}catch{toast('Mantén pulsado el enlace para copiarlo.')}});
-      const share=document.createElement('button');share.type='button';share.className='button button-primary full';share.textContent='Compartir invitación';
-      share.addEventListener('click',async()=>{if(navigator.share){try{await navigator.share({title:'Invitación a Los Risas',text:message,url:inviteUrl})}catch{}}else if(result.phone){const phone=result.phone.replace(/\D/g,'');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener')}else{try{await navigator.clipboard.writeText(message);toast('Invitación copiada para compartir.')}catch{toast('Copia el enlace para compartirlo.')}}});
-      resultBox.append(note,url,copy,share);
-      if(result.phone){const whatsapp=document.createElement('a');whatsapp.className='button button-secondary full';whatsapp.href='https://wa.me/'+result.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(message);whatsapp.target='_blank';whatsapp.rel='noopener';whatsapp.textContent='Enviar directamente por WhatsApp';resultBox.append(whatsapp)}
-      toast('Invitación creada');
-    }catch(err){toast(err.message)}
+  const invite=document.querySelector('#invite-btn');
+  invite?.classList.toggle('hidden',currentUser.role!=='fundador');
+  invite?.addEventListener('click',async()=>{
+    const url=location.origin+'/login.html';
+    const message='¡Hola! Te invito a Los Risas, nuestro espacio familiar.\n\nAbre este enlace: '+url+'\n\nAndroid: pulsa «Instalar» en la aplicación o en Chrome. iPhone: pulsa Compartir > Añadir a pantalla de inicio.\n\nDespués pulsa «Crear usuario», elige cómo quieres que te llamemos y crea tu usuario y contraseña. El fundador tendrá que aprobar tu cuenta antes de que puedas entrar.';
+    try{if(navigator.share)await navigator.share({title:'Invitación a Los Risas',text:message,url});else{await navigator.clipboard.writeText(message);toast('Enlace de invitación copiado.');}}
+    catch(error){if(error.name!=='AbortError'){try{await navigator.clipboard.writeText(message);toast('Enlace copiado.');}catch{prompt('Copia este mensaje para invitar:',message);}}}
   });
-  document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   await refresh();
 }
 async function setupAdmin(){
