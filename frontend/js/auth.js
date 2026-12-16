@@ -60,6 +60,7 @@ $('#pending-back')?.addEventListener('click',()=>{activateTab('login');$('#auth-
     else activateTab('login');
   }catch{registrationOpen=false;updateRegistrationUI();activateTab('login');}
 })();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
 const install=$('#install-app');const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(install&&installed)install.classList.add('hidden');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});
 install?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;}else toast('En Chrome, abre el menú ⋮ y elige «Instalar aplicación». En iPhone: Compartir > Añadir a pantalla de inicio.');});
