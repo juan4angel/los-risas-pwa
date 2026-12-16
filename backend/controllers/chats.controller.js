@@ -1,5 +1,6 @@
 import { pool, query } from '../config/database.js';
 import { isMember, listChats } from '../services/chat.service.js';
+import { sendChatPush } from '../services/push.service.js';
 
 export async function getChats(req, res, next) {
   try { res.json({ chats: await listChats(req.user.id) }); } catch (e) { next(e); }
@@ -136,6 +137,9 @@ export async function sendMessage(req, res, next) {
     const result = await client.query('SELECT m.*,u.display_name AS sender_name FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=$1', [rows[0].id]);
     await client.query('COMMIT');
     req.app.get('io').to(`chat:${req.params.id}`).emit('message:new', result.rows[0]);
+    // Web Push se ejecuta en segundo plano: no retrasa la respuesta ni afecta al guardado.
+    void sendChatPush({ chatId: req.params.id, senderId: req.user.id, senderName: result.rows[0].sender_name, message: result.rows[0] })
+      .catch(error => console.error('No se pudo enviar Web Push:', error.message));
     return res.status(201).json({ message: result.rows[0] });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
