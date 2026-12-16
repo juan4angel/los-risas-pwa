@@ -1,0 +1,42 @@
+databases:
+  - name: los-risas-preview-db
+    databaseName: los_risas_preview_db
+    user: los_risas_preview_db_user
+    plan: free
+    region: oregon
+    postgresMajorVersion: 16
+
+services:
+  - type: web
+    name: los-risas-preview
+    runtime: node
+    plan: free
+    region: oregon
+    branch: rediseno-login
+    buildCommand: npm install --omit=dev
+    startCommand: npm run db:init && npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: los-risas-preview-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: true
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: MAX_FILE_SIZE_MB
+        value: 10
+      - key: LOLA_ENABLED
+        value: false
+      - key: APP_NAME
+        value: Los Risas · Vista previa

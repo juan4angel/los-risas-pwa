@@ -19,9 +19,10 @@ export function configureSocket(server) {
       if (!token) return next(new Error('No autenticado'));
       const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
       const { rows } = await query(
-        'SELECT id,role FROM users WHERE id=$1 AND is_active=true', [payload.sub]
+        'SELECT id,role,is_approved,account_status,is_active FROM users WHERE id=$1', [payload.sub]
       );
-      if (!rows[0]) return next(new Error('Cuenta desactivada'));
+      if (!rows[0] || rows[0].is_active !== true || rows[0].account_status === 'blocked' || rows[0].account_status === 'rejected') return next(new Error('Cuenta sin acceso'));
+      if (rows[0].account_status !== 'active' || rows[0].is_approved !== true) return next(new Error('Cuenta pendiente de aprobación'));
       socket.user = { id: rows[0].id, role: rows[0].role };
       return next();
     } catch {
@@ -34,6 +35,17 @@ export function configureSocket(server) {
   const callSignalLimiter = createRateLimiter({ max: 150, windowMs: 10000 });
 
   io.on('connection', socket => {
+    // Revalida el estado en cada evento: un bloqueo revoca también sockets ya conectados.
+    socket.use(async (_packet, next) => {
+      try {
+        const { rows } = await query('SELECT is_active,account_status FROM users WHERE id=$1', [socket.user.id]);
+        if (!rows[0] || rows[0].is_active !== true || rows[0].account_status !== 'active') {
+          socket.disconnect(true);
+          return next(new Error('Cuenta sin acceso'));
+        }
+        return next();
+      } catch { socket.disconnect(true); return next(new Error('No se pudo validar la cuenta')); }
+    });
     socket.join(`user:${socket.user.id}`);
 
     socket.on('chat:join', async chatId => {

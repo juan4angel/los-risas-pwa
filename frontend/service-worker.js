@@ -1,10 +1,10 @@
-const CACHE = 'los-risas-shell-v3';
+const CACHE = 'los-risas-shell-v5';
 const SHELL = [
   '/', '/login.html', '/chats.html', '/llamadas.html', '/estados.html',
   '/recuerdos.html', '/familia.html', '/perfil.html', '/manifest.json',
   '/css/variables.css', '/css/base.css', '/css/components.css', '/css/layout.css',
   '/css/responsive.css', '/css/abuela.css', '/js/api.js', '/js/app.js',
-  '/js/auth.js', '/js/profile.js', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'
+  '/js/auth.js', '/js/profile.js', '/js/change-password.js', '/css/risas-modern.css', '/admin.html', '/cambiar-clave.html', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -45,5 +45,21 @@ self.addEventListener('fetch', event => {
       if (request.mode === 'navigate') return (await cache.match('/login.html')) || offlinePage();
       return new Response('', { status: 503, statusText: 'Sin conexión' });
     }
+  })());
+});
+
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = new URL('/chats.html', self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      try {
+        if ('navigate' in client) await client.navigate(targetUrl);
+        return await client.focus();
+      } catch {}
+    }
+    return self.clients.openWindow(targetUrl);
   })());
 });

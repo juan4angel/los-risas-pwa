@@ -19,7 +19,7 @@ function responseMock() {
 describe('Sesión persistente', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    env.sessionDays = 365;
+    env.sessionDays = 30;
     queryMock.mockResolvedValue({
       rows: [{ id: 'user-1', username: 'juan', display_name: 'Juan', role: 'fundador' }]
     });

@@ -21,7 +21,7 @@ export async function createChat(req, res, next) {
 
     await client.query('BEGIN');
     const active = await client.query(
-      'SELECT id FROM users WHERE id = ANY($1) AND is_active = true',
+      "SELECT id FROM users WHERE id = ANY($1) AND is_active = true AND is_approved = true AND account_status = 'active'",
       [members]
     );
     if (active.rowCount !== members.length) {
@@ -62,6 +62,18 @@ export async function createChat(req, res, next) {
   }
 }
 
+
+export async function markChatRead(req, res, next) {
+  try {
+    const { rows } = await query(
+      'UPDATE chat_members SET last_read_at=NOW() WHERE chat_id=$1 AND user_id=$2 RETURNING chat_id',
+      [req.params.id, req.user.id]
+    );
+    if (!rows[0]) return res.status(403).json({ error: 'No perteneces a este chat.' });
+    return res.json({ ok: true, readAt: new Date().toISOString() });
+  } catch (error) { return next(error); }
+}
+
 export async function getMessages(req, res, next) {
   try {
     if (!(await isMember(req.params.id, req.user.id))) return res.status(403).json({ error: 'No perteneces a este chat.' });
@@ -75,19 +87,24 @@ export async function getMessages(req, res, next) {
       if (!Number.isFinite(parsed.getTime())) return res.status(400).json({ error: 'Fecha no válida.' });
       before = parsed.toISOString();
     }
-    const params = [req.params.id];
+    const params = [req.params.id, req.user.id];
     let beforeClause = '';
     if (before) {
       params.push(before);
-      beforeClause = ' AND m.created_at < $2';
+      beforeClause = ' AND m.created_at < $3';
     }
     params.push(rawLimit);
     const { rows } = await query(
       `SELECT m.id,m.chat_id,m.sender_id,m.body,m.kind,m.attachment_url,m.reply_to,m.edited_at,m.created_at,
-       u.display_name AS sender_name
+       u.display_name AS sender_name,
+       NOT EXISTS (
+         SELECT 1 FROM chat_members cm_read
+         WHERE cm_read.chat_id=m.chat_id AND cm_read.user_id<>m.sender_id
+           AND cm_read.last_read_at<m.created_at
+       ) AS is_read
        FROM messages m JOIN users u ON u.id=m.sender_id
        WHERE m.chat_id=$1 AND m.deleted_at IS NULL${beforeClause}
-       ORDER BY m.created_at DESC LIMIT $${params.length}`,
+       ORDER BY m.created_at DESC LIMIT ${params.length}`,
       params
     );
     return res.json({ messages: rows.reverse(), hasMore: rows.length === rawLimit });

@@ -4,7 +4,7 @@ export async function listUsers(req, res, next) {
   try {
     const { rows } = await query(
       `SELECT id,username,display_name,role,avatar_url,phone,last_seen_at,created_at
-       FROM users WHERE is_active=true ORDER BY display_name`);
+       FROM users WHERE is_active=true AND is_approved=true ORDER BY display_name`);
     res.json({ users: rows });
   } catch (e) { next(e); }
 }
@@ -13,7 +13,7 @@ export async function updateProfile(req, res, next) {
   try {
     const displayName = String(req.body.displayName || '').trim().slice(0, 60);
     const avatarFileId = req.body.avatarFileId ? String(req.body.avatarFileId) : null;
-    if (!displayName) return res.status(400).json({ error: 'El nombre no puede estar vacío.' });
+    if (displayName.length < 2 || displayName.length > 30) return res.status(400).json({ error: 'El nombre para mostrar debe tener entre 2 y 30 caracteres.' });
     if (avatarFileId) {
       const file = await query(
         `SELECT id FROM files
@@ -39,7 +39,7 @@ export async function updateRole(req, res, next) {
     if (!['familiar','infantil','administrador'].includes(role))
       return res.status(400).json({ error: 'Rol no permitido.' });
     if (req.params.id === req.user.id) return res.status(400).json({ error: 'No puedes cambiar tu propio rol.' });
-    const current = await query('SELECT id,role FROM users WHERE id=$1 AND is_active=true', [req.params.id]);
+    const current = await query("SELECT id,role FROM users WHERE id=$1 AND is_active=true AND is_approved=true AND account_status='active'", [req.params.id]);
     if (!current.rows[0] || current.rows[0].role === 'fundador')
       return res.status(404).json({ error: 'Usuario no encontrado o protegido.' });
     if (req.user.role !== 'fundador' &&

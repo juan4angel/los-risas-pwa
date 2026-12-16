@@ -1,10 +1,9 @@
-import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
-import { env } from '../config/env.js';
-import { authenticate } from '../middleware/authenticate.js';
-import { allowRoles } from '../middleware/authorize.js';
+import {Router} from 'express';
+import {rateLimit} from 'express-rate-limit';
+import {env} from '../config/env.js';
+import {authenticate} from '../middleware/authenticate.js';
+import {allowRoles,requireApproved,requirePasswordChange} from '../middleware/authorize.js';
 import * as auth from '../controllers/auth.controller.js';
-import * as invitations from '../controllers/invitations.controller.js';
 import * as users from '../controllers/users.controller.js';
 import * as chats from '../controllers/chats.controller.js';
 import * as memories from '../controllers/memories.controller.js';
@@ -14,57 +13,60 @@ import * as lola from '../controllers/lola.controller.js';
 import * as uploads from '../controllers/uploads.controller.js';
 import * as admin from '../controllers/admin.controller.js';
 import * as calls from '../controllers/calls.controller.js';
-import { upload } from '../middleware/upload.js';
+import {upload} from '../middleware/upload.js';
 
-const router = Router();
-const loginLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.loginRateLimitMax,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  handler: (_req, res) => res.status(429).json({
-    error: 'Demasiados intentos. Espera unos minutos y vuelve a probar.'
-  })
-});
+const router=Router();
+const limitHandler=(_req,res)=>res.status(429).json({error:'Demasiados intentos. Espera unos minutos y vuelve a probar.'});
+const loginLimit=rateLimit({windowMs:15*60*1000,limit:env.loginRateLimitMax,standardHeaders:true,legacyHeaders:false,skipSuccessfulRequests:true,handler:limitHandler});
+const registerLimit=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,handler:limitHandler});
 
-router.get('/health', (req, res) => res.json({ ok: true, app: 'Los Risas', time: new Date().toISOString() }));
-router.get('/auth/setup-status', auth.setupStatus);
-router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
-router.post('/auth/register', loginLimit, auth.register);
-router.post('/auth/login', loginLimit, auth.login);
-router.post('/auth/logout', auth.logout);
-router.get('/auth/me', authenticate, auth.me);
+router.get('/health',(req,res)=>res.json({ok:true,app:'Los Risas',time:new Date().toISOString()}));
+router.get('/auth/setup-status',auth.setupStatus);
+router.post('/auth/register',registerLimit,auth.register);
+router.post('/auth/login',loginLimit,auth.login);
+router.post('/auth/logout',auth.logout);
+router.get('/auth/me',authenticate,auth.me);
+router.post('/auth/change-password',authenticate,requireApproved,auth.changePassword);
 
 router.use(authenticate);
-router.get('/users', users.listUsers);
-router.patch('/users/me', users.updateProfile);
-router.patch('/users/:id/role', allowRoles('fundador', 'administrador'), users.updateRole);
-router.post('/invitations', invitations.createInvitation);
-router.get('/invitations', allowRoles('fundador', 'administrador'), invitations.listInvitations);
-router.get('/chats', chats.getChats);
-router.post('/chats', chats.createChat);
-router.get('/chats/:id/messages', chats.getMessages);
-router.post('/chats/:id/messages', chats.sendMessage);
-router.patch('/messages/:messageId', chats.editMessage);
-router.delete('/messages/:messageId', chats.deleteMessage);
-router.get('/memories', memories.listMemories);
-router.post('/memories', memories.createMemory);
-router.get('/memories/anniversaries', memories.anniversaryMemories);
-router.get('/calls', calls.history);
-router.get('/calls/ice-servers', calls.iceServers);
-router.post('/calls', calls.createCall);
-router.post('/calls/:id/accept', calls.acceptCall);
-router.post('/calls/:id/end', calls.endCall);
-router.get('/states', states.listStates);
-router.post('/states', states.createState);
-router.get('/family', family.getFamily);
-router.get('/settings', family.getSettings);
-router.put('/settings', family.saveSettings);
-router.get('/lola/search', lola.searchLola);
-router.get('/lola/chats/:chatId/summary', lola.summarizeChat);
-router.post('/uploads', upload.single('file'), uploads.uploadFile);
-router.get('/files/:id', uploads.downloadFile);
-router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.dashboard);
+router.use(requireApproved);
+router.use(requirePasswordChange);
+router.get('/users',users.listUsers);
+router.patch('/users/me',users.updateProfile);
+router.patch('/users/:id/role',allowRoles('fundador'),users.updateRole);
+router.get('/chats',chats.getChats);
+router.post('/chats',chats.createChat);
+router.get('/chats/:id/messages',chats.getMessages);
+router.patch('/chats/:id/read',chats.markChatRead);
+router.post('/chats/:id/messages',chats.sendMessage);
+router.patch('/messages/:messageId',chats.editMessage);
+router.delete('/messages/:messageId',chats.deleteMessage);
+router.get('/memories',memories.listMemories);
+router.post('/memories',memories.createMemory);
+router.get('/memories/anniversaries',memories.anniversaryMemories);
+router.get('/calls',calls.history);
+router.get('/calls/ice-servers',calls.iceServers);
+router.post('/calls',calls.createCall);
+router.post('/calls/:id/accept',calls.acceptCall);
+router.post('/calls/:id/end',calls.endCall);
+router.get('/states',states.listStates);
+router.post('/states',states.createState);
+router.get('/family',family.getFamily);
+router.get('/settings',family.getSettings);
+router.put('/settings',family.saveSettings);
+router.get('/lola/search',lola.searchLola);
+router.get('/lola/chats/:chatId/summary',lola.summarizeChat);
+router.post('/uploads',upload.single('file'),uploads.uploadFile);
+router.get('/files/:id',uploads.downloadFile);
 
+router.get('/admin/pending-users',allowRoles('fundador'),admin.pendingUsers);
+router.patch('/admin/users/:id/approve',allowRoles('fundador'),admin.approveUser);
+router.patch('/admin/users/:id/reject',allowRoles('fundador'),admin.rejectUser);
+router.get('/admin/members',allowRoles('fundador'),admin.listMembers);
+router.patch('/admin/users/:id/status',allowRoles('fundador'),admin.setMemberStatus);
+router.delete('/admin/users/:id',allowRoles('fundador'),admin.removeMember);
+router.post('/admin/users/:id/reset-password',allowRoles('fundador'),admin.resetPassword);
+router.get('/admin/registration',allowRoles('fundador'),admin.getRegistrationSetting);
+router.put('/admin/registration',allowRoles('fundador'),admin.setRegistrationSetting);
+router.get('/admin/dashboard',allowRoles('fundador'),admin.dashboard);
 export default router;

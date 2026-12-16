@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   invitation_id UUID,
   settings JSONB NOT NULL DEFAULT '{"darkMode":false,"reduceMotion":false,"grandmaMode":false}'::jsonb,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_approved BOOLEAN NOT NULL DEFAULT TRUE,
   last_seen_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -43,6 +44,7 @@ CREATE TABLE IF NOT EXISTS chat_members (
   chat_id UUID NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY(chat_id,user_id)
 );
 
@@ -116,6 +118,8 @@ CREATE TABLE IF NOT EXISTS files (
 
 -- Actualiza instalaciones anteriores sin borrar archivos ni contenido.
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_approved BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.invitations ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
 ALTER TABLE files ADD COLUMN IF NOT EXISTS chat_id UUID REFERENCES chats(id) ON DELETE CASCADE;
 ALTER TABLE files ADD COLUMN IF NOT EXISTS memory_id UUID REFERENCES memories(id) ON DELETE CASCADE;
@@ -165,3 +169,31 @@ ALTER TABLE public.states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.call_participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
+
+
+-- Acceso familiar con aprobación explícita del Fundador.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status VARCHAR(16) NOT NULL DEFAULT 'pending';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS force_password_change BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ALTER COLUMN is_approved SET DEFAULT FALSE;
+UPDATE users SET account_status = CASE
+  WHEN role='fundador' THEN 'active'
+  WHEN is_active=FALSE THEN 'blocked'
+  WHEN is_approved=TRUE THEN 'active'
+  ELSE 'pending'
+END
+WHERE account_status IS NULL OR account_status='pending' AND is_approved=TRUE;
+UPDATE users SET is_approved=(account_status='active');
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_account_status_check;
+ALTER TABLE users ADD CONSTRAINT users_account_status_check
+  CHECK (account_status IN ('pending','active','rejected','blocked'));
+CREATE UNIQUE INDEX IF NOT EXISTS users_single_founder_idx ON users(role) WHERE role='fundador';
+
+CREATE TABLE IF NOT EXISTS family_settings (
+  setting_key VARCHAR(60) PRIMARY KEY,
+  setting_value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_by UUID REFERENCES users(id)
+);
+INSERT INTO family_settings(setting_key,setting_value)
+VALUES('registration_open','false'::jsonb)
+ON CONFLICT(setting_key) DO NOTHING;

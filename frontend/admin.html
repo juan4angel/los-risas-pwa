@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/responsive.css">
   <link rel="stylesheet" href="/css/abuela.css">
+  <link rel="stylesheet" href="/css/risas-modern.css">
 </head>
 <body data-page="admin">
   <div id="app">
@@ -37,7 +38,14 @@
       <main class="main-content">
         
 <div class="page-heading"><div><p class="eyebrow">CUIDAR DE LA COMUNIDAD</p><h1>Administración</h1><p class="muted">Herramientas para Fundador y Administradores.</p></div></div>
-<div id="admin-stats" class="stats-grid"></div><section class="section-heading"><div><h2>Miembros y permisos</h2></div></section><div id="admin-users" class="card-list"></div>
+<div id="admin-stats" class="stats-grid"></div>
+<section id="admin-pending-section" class="section-heading"><div><h2>Solicitudes pendientes</h2><p class="muted">Solo el fundador puede aprobar cuentas.</p></div></section>
+<div id="admin-pending-users" class="card-list"></div>
+<section id="admin-invite-section" class="section-heading"><div><h2>Invitar a un familiar</h2><p class="muted">Comparte el enlace de Los Risas. Cada familiar deberá crear su cuenta y esperar tu aprobación.</p></div><button id="invite-family-link" class="button button-primary" type="button">＋ Invitar familiar</button></section>
+<div id="family-invite-result" class="surface-card hidden" aria-live="polite"><strong>Enlace para compartir</strong><p id="family-invite-message" class="tiny muted"></p></div>
+<section class="section-heading"><div><h2>Registro de la familia</h2><p class="muted">Controla si se pueden enviar nuevas solicitudes.</p></div><label class="registration-toggle"><input id="registration-open-toggle" type="checkbox"><span id="registration-open-label">Registro cerrado</span></label></section>
+<section class="section-heading"><div><h2>Miembros de la familia</h2><p class="muted">Bloquea, reactiva o gestiona las cuentas autorizadas.</p></div></section>
+<section class="section-heading"><div><h2>Miembros y permisos</h2></div></section><div id="admin-users" class="card-list"></div>
 
       </main>
     </div>
@@ -45,7 +53,7 @@
       <a href="/" data-nav="inicio">🏡<small>Inicio</small></a>
       <a href="/chats.html" data-nav="chats">💬<small>Chat</small></a>
       <a href="/recuerdos.html" data-nav="recuerdos">📸<small>Recuerdos</small></a>
-      <a href="/familia.html" data-nav="familia">👨‍👩‍👧‍👦<small>Familia</small></a>
+      <a href="/familia.html" data-nav="familia">👨‍👩‍👧‍👦<small>Familia</small></a><a href="/admin.html" data-nav="admin" class="admin-only hidden">👑<small>Admin</small><span class="pending-badge hidden"></span></a>
     </nav>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

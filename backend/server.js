@@ -15,6 +15,10 @@ import { configureSocket } from './socket/index.js';
 import { ensureStorageBucket } from './config/storage.js';
 import { notFound, errorHandler } from './middleware/error-handler.js';
 
+// Migración aditiva y segura para contadores de mensajes no leídos.
+await pool.query('ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW()');
+await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_approved BOOLEAN NOT NULL DEFAULT TRUE');
+
 const app = express();
 const server = http.createServer(app);
 const io = configureSocket(server);
@@ -90,7 +94,11 @@ app.use(errorHandler);
 
 async function start() {
   await pool.query('SELECT 1');
-  if (env.nodeEnv === 'production') await ensureStorageBucket();
+  if (env.nodeEnv === 'production' && env.supabaseUrl && env.supabaseServiceRoleKey) {
+    await ensureStorageBucket();
+  } else if (env.nodeEnv === 'production') {
+    console.warn('Vista previa aislada: almacenamiento externo desactivado; no se conecta al Supabase familiar.');
+  }
   server.listen(env.port, () => console.log(`Los Risas disponible en ${env.appUrl}`));
 }
 start().catch(error => {
