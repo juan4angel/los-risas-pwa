@@ -15,7 +15,7 @@ test('mobile chats use native full-screen viewport and three-tab navigation', as
   assert.doesNotMatch(html, /Comunidades/);
 });
 
-test('PWA shell is versioned v5 and includes the settings screen', async () => {
+test('PWA shell is versioned v6 and includes the settings screen', async () => {
   const sw = await read('../frontend/service-worker.js');
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
   assert.match(sw, /los-risas-shell-v6/);
@@ -41,15 +41,15 @@ test('v6 dark palette improves tabs, search, filters, menus and empty cards', as
   assert.match(css, /#202c33/);
   assert.match(css, /flex-direction:column/);
   assert.match(css, /file-selector-button/);
-  assert.match(css, /video:not\\(\\.video-active\\)/);
+  assert.match(css, /video:not\(\.video-active\)/);
   assert.match(sw, /los-risas-shell-v6/);
   assert.match(chats, /wa-floating-new/);
 });
 
 test('call video panels stay hidden until media streams are attached', async () => {
   const app = await read('../frontend/js/app.js');
-  assert.match(app, /classList.add\\('video-active'\\)/);
-  assert.match(app, /classList.remove\\('video-active'\\)/);
+  assert.match(app, /classList.add\('video-active'\)/);
+  assert.match(app, /classList.remove\('video-active'\)/);
 });
 
 test('chat viewport does not use manual visualViewport height calculations', async () => {
