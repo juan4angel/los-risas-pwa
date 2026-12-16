@@ -110,11 +110,11 @@ export async function register(req, res, next) {
 
 
 export async function quickNameLogin(req, res, next) {
-  const displayName = String(req.body?.name || '').normalize('NFC').trim().replace(/\\s+/g, ' ');
+  const displayName = String(req.body?.name || '').normalize('NFC').trim().replace(/\s+/g, ' ');
   const pin = String(req.body?.pin || '').trim();
   if (!displayName || displayName.length > 60 || /[<>]/.test(displayName))
     return res.status(400).json({ error: 'Escribe un nombre válido (máximo 60 caracteres).' });
-  if (!/^\\d{4}$/.test(pin))
+  if (!/^\d{4}$/.test(pin))
     return res.status(400).json({ error: 'El PIN familiar debe tener exactamente 4 cifras.' });
   const expected = Buffer.from(String(env.familyPin), 'utf8');
   const supplied = Buffer.from(pin, 'utf8');
@@ -135,8 +135,8 @@ export async function quickNameLogin(req, res, next) {
       return res.status(403).json({ error: 'Esta cuenta familiar está desactivada.' });
     }
     if (!user) {
-      const base = displayName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-        .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\\.|\\.$/g, '').slice(0, 20) || 'familiar';
+      const base = displayName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 20) || 'familiar';
       const username = (base + '.' + crypto.randomBytes(4).toString('hex')).slice(0, 32);
       const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
       const created = await client.query(
