@@ -3,6 +3,12 @@ import {api,json,toast,escapeHtml} from './api.js';
 const page=document.body.dataset.page;
 let currentUser=null, socket=null, activeChat=null, messagesSeen=new Set();
 
+// A control can be absent on redesigned pages; its absence must never abort page startup.
+function safeOn(element,event,handler,options){
+  if(element && typeof element.addEventListener==='function') element.addEventListener(event,handler,options);
+  return element;
+}
+
 async function init(){
   if(page==='login')return;
   try{
@@ -37,7 +43,7 @@ async function loadHome(){
       api('/chats'),api('/memories'),api('/family'),api('/memories/anniversaries')
     ]);
     setText('#stat-chats',chats.chats.length);setText('#stat-memories',memories.memories.length);setText('#stat-family',family.members.length);
-    document.querySelector('#anniversary-list').innerHTML=anniversaries.memories.length?anniversaries.memories.map(memoryCard).join(''):'<div class="empty-state">Aún no hay un recuerdo de hoy. ¡Hay que crear historias! 💚</div>';
+    const anniversaryList=document.querySelector('#anniversary-list');if(anniversaryList)anniversaryList.innerHTML=anniversaries.memories.length?anniversaries.memories.map(memoryCard).join(''):'<div class="empty-state">Aún no hay un recuerdo de hoy. ¡Hay que crear historias! 💚</div>';
   }catch(error){toast(error.message)}
 }
 function setText(selector,value){const el=document.querySelector(selector);if(el)el.textContent=value}
@@ -62,7 +68,7 @@ async function setupChats(){
   const markRead=id=>{const state=readState();state[id]=new Date().toISOString();localStorage.setItem(readKey,JSON.stringify(state));};
   const isUnread=c=>{if(!c.last_message_at||c.last_sender_id===currentUser.id)return false;const seen=readState()[c.id];return !seen||new Date(c.last_message_at)>new Date(seen)};
   function renderList(){
-    const query=search.value.trim().toLocaleLowerCase('es');
+    const query=(search?.value||'').trim().toLocaleLowerCase('es');
     let visible=chats.filter(c=>{
       const match=!query||chatTitle(c).toLocaleLowerCase('es').includes(query)||(c.last_message||'').toLocaleLowerCase('es').includes(query);
       if(!match)return false;
@@ -71,7 +77,7 @@ async function setupChats(){
       if(activeFilter==='unread'&&!isUnread(c))return false;
       return true;
     });
-    list.innerHTML=visible.length?visible.map(c=>{
+    if(list)list.innerHTML=visible.length?visible.map(c=>{
       const title=chatTitle(c), person=otherPerson(c), unread=isUnread(c), saved=isSaved(c.id);
       const time=c.last_message_at?new Date(c.last_message_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
       const preview=c.last_message|| (c.type==='group'?'Grupo creado':'Todavía no hay mensajes');
@@ -83,6 +89,7 @@ async function setupChats(){
     filterButtons.forEach(b=>{const active=b.dataset.chatFilter===activeFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
   }
   function showContacts(query){
+    if(!contacts)return;
     if(!query){contacts.classList.add('hidden');contacts.innerHTML='';return;}
     const matches=users.filter(u=>u.id!==currentUser.id&&((u.display_name||'').toLocaleLowerCase('es').includes(query)||(u.username||'').toLocaleLowerCase('es').includes(query)));
     contacts.classList.remove('hidden');
@@ -96,7 +103,8 @@ async function setupChats(){
   }
   async function loadMessages({preserveScroll=false}={}){
     if(!activeChat)return;
-    const area=document.querySelector('#message-list'),wasAtBottom=area.scrollHeight-area.scrollTop-area.clientHeight<90;
+    const area=document.querySelector('#message-list');if(!area)return;
+    const wasAtBottom=area.scrollHeight-area.scrollTop-area.clientHeight<90;
     const {messages}=await api('/chats/'+encodeURIComponent(activeChat.id)+'/messages');
     messageCache.set(activeChat.id,messages);
     area.innerHTML=messages.map(renderMessage).join('');
@@ -106,9 +114,9 @@ async function setupChats(){
   async function openChat(chat){
     if(activeChat&&activeChat.id!==chat.id)socket?.emit('chat:leave',activeChat.id);
     activeChat=chat;
-    document.querySelector('#chat-placeholder').classList.add('hidden');
-    document.querySelector('#conversation').classList.remove('hidden');
-    layout.classList.add('chat-open');
+    document.querySelector('#chat-placeholder')?.classList.add('hidden');
+    document.querySelector('#conversation')?.classList.remove('hidden');
+    layout?.classList.add('chat-open');
     const title=chatTitle(chat),person=otherPerson(chat);
     setText('#conversation-title',title);
     setText('#conversation-subtitle',chat.type==='group'?(chat.participants?.length+' miembros'):(person?.last_seen_at?'Miembro de la familia':'Cuenta familiar'));
@@ -122,7 +130,7 @@ async function setupChats(){
       const {chat}=await api('/chats',json('POST',{type:'direct',memberIds:[userId]}));
       await refreshChats();
       const actual=chats.find(c=>c.id===chat.id)||chat;
-      search.value='';showContacts('');renderList();await openChat(actual);
+      if(search)search.value='';showContacts('');renderList();await openChat(actual);
     }catch(error){toast(error.message)}
   }
   async function refreshChats(){
@@ -136,26 +144,27 @@ async function setupChats(){
     try{
       await api('/chats/'+encodeURIComponent(chat.id)+'/hide',json('PATCH',{}));
       socket?.emit('chat:leave',chat.id);
-      if(activeChat?.id===chat.id){activeChat=null;layout.classList.remove('chat-open');document.querySelector('#conversation').classList.add('hidden');document.querySelector('#chat-placeholder').classList.remove('hidden');}
+      if(activeChat?.id===chat.id){activeChat=null;layout?.classList.remove('chat-open');document.querySelector('#conversation')?.classList.add('hidden');document.querySelector('#chat-placeholder')?.classList.remove('hidden');}
       document.querySelector('#chat-menu')?.classList.add('hidden');
       await refreshChats();
       toast('Conversación ocultada. Volverá a aparecer cuando recibas un mensaje.');
     }catch(error){toast(error.message)}
   }
-  list.addEventListener('keydown',e=>{const row=e.target.closest('[data-chat-id]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
+  safeOn(list,'keydown',e=>{const row=e.target.closest('[data-chat-id]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
   let holdTimer=null,suppressRowClick=false;
-  list.addEventListener('pointerdown',e=>{const row=e.target.closest('[data-chat-id]');if(!row||e.target.closest('button'))return;suppressRowClick=false;holdTimer=setTimeout(()=>{const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat){suppressRowClick=true;hideChat(chat);}},650);});
-  ['pointerup','pointerleave','pointercancel'].forEach(type=>list.addEventListener(type,()=>clearTimeout(holdTimer)));
-  list.addEventListener('contextmenu',e=>{const row=e.target.closest('[data-chat-id]');if(!row)return;e.preventDefault();const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)hideChat(chat);});
-  list.addEventListener('click',e=>{if(suppressRowClick){suppressRowClick=false;e.preventDefault();return;}const save=e.target.closest('[data-save-chat]');if(save){e.stopPropagation();const id=save.dataset.saveChat,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');return;}const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
-  contacts.addEventListener('click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
-  search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('es');renderList();showContacts(q);});
+  safeOn(list,'pointerdown',e=>{const row=e.target.closest('[data-chat-id]');if(!row||e.target.closest('button'))return;suppressRowClick=false;holdTimer=setTimeout(()=>{const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat){suppressRowClick=true;hideChat(chat);}},650);});
+  ['pointerup','pointerleave','pointercancel'].forEach(type=>safeOn(list,type,()=>clearTimeout(holdTimer)));
+  safeOn(list,'contextmenu',e=>{const row=e.target.closest('[data-chat-id]');if(!row)return;e.preventDefault();const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)hideChat(chat);});
+  safeOn(list,'click',e=>{if(suppressRowClick){suppressRowClick=false;e.preventDefault();return;}const save=e.target.closest('[data-save-chat]');if(save){e.stopPropagation();const id=save.dataset.saveChat,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');return;}const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
+  safeOn(contacts,'click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
+  safeOn(search,'input',()=>{const q=search.value.trim().toLocaleLowerCase('es');renderList();showContacts(q);});
   filterButtons.forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.chatFilter;renderList();}));
-  document.querySelector('#back-to-chats').addEventListener('click',()=>{layout.classList.remove('chat-open');document.querySelector('#message-input').blur();});
+  safeOn(document.querySelector('#back-to-chats'),'click',()=>{layout.classList.remove('chat-open');document.querySelector('#message-input').blur();});
   document.querySelector('#emoji-btn')?.addEventListener('click',()=>{const input=document.querySelector('#message-input');input.value+=' 😊';input.focus();});
-  document.querySelector('#message-form').addEventListener('submit',async e=>{
+  safeOn(document.querySelector('#message-form'),'submit',async e=>{
     e.preventDefault();if(!activeChat)return;
-    const input=document.querySelector('#message-input'),fileInput=document.querySelector('#message-file'),body=input.value.trim(),file=fileInput?.files?.[0];
+    const input=document.querySelector('#message-input'),fileInput=document.querySelector('#message-file');if(!input)return;
+    const body=input.value.trim(),file=fileInput?.files?.[0];
     if(!body&&!file)return;
     const submit=e.currentTarget.querySelector('[type=submit]');submit.disabled=true;
     try{const fileId=await uploadAttachment(file);const {message}=await api('/chats/'+encodeURIComponent(activeChat.id)+'/messages',json('POST',{body,fileId}));input.value='';if(fileInput)fileInput.value='';await loadMessages();await refreshChats();}
@@ -164,10 +173,10 @@ async function setupChats(){
   });
   const messageList=document.querySelector('#message-list');
   let messageHoldTimer=null;
-  messageList.addEventListener('pointerdown',e=>{const bubble=e.target.closest('.wa-bubble.mine');if(!bubble)return;messageHoldTimer=setTimeout(()=>bubble.classList.add('actions-open'),550);});
-  ['pointerup','pointerleave','pointercancel'].forEach(type=>messageList.addEventListener(type,()=>clearTimeout(messageHoldTimer)));
-  messageList.addEventListener('contextmenu',e=>{const bubble=e.target.closest('.wa-bubble.mine');if(!bubble)return;e.preventDefault();bubble.classList.toggle('actions-open');});
-  messageList.addEventListener('click',async e=>{
+  safeOn(messageList,'pointerdown',e=>{const bubble=e.target.closest('.wa-bubble.mine');if(!bubble)return;messageHoldTimer=setTimeout(()=>bubble.classList.add('actions-open'),550);});
+  ['pointerup','pointerleave','pointercancel'].forEach(type=>safeOn(messageList,type,()=>clearTimeout(messageHoldTimer)));
+  safeOn(messageList,'contextmenu',e=>{const bubble=e.target.closest('.wa-bubble.mine');if(!bubble)return;e.preventDefault();bubble.classList.toggle('actions-open');});
+  safeOn(messageList,'click',async e=>{
     const menu=e.target.closest('.wa-message-menu-btn');
     if(menu){const bubble=menu.closest('.wa-bubble');bubble.classList.toggle('actions-open');menu.setAttribute('aria-expanded',String(bubble.classList.contains('actions-open')));return;}
     const edit=e.target.closest('.edit-message'),del=e.target.closest('.delete-message');
@@ -176,24 +185,24 @@ async function setupChats(){
       if(edit||del)await loadMessages();
     }catch(err){toast(err.message)}
   });
-  document.querySelector('#refresh-messages').addEventListener('click',()=>loadMessages().catch(e=>toast(e.message)));
+  safeOn(document.querySelector('#refresh-messages'),'click',()=>loadMessages().catch(e=>toast(e.message)));
   const chatMenu=document.querySelector('#chat-menu'),chatMenuButton=document.querySelector('#chat-menu-btn');
-  chatMenuButton?.addEventListener('click',()=>{const open=chatMenu.classList.toggle('hidden')===false;chatMenuButton.setAttribute('aria-expanded',String(open));});
+  safeOn(chatMenuButton,'click',()=>{if(!chatMenu)return;const open=chatMenu.classList.toggle('hidden')===false;chatMenuButton.setAttribute('aria-expanded',String(open));});
   document.querySelector('#hide-chat-btn')?.addEventListener('click',()=>hideChat(activeChat));
   document.addEventListener('click',e=>{if(!e.target.closest('#chat-menu')&&!e.target.closest('#chat-menu-btn')){chatMenu?.classList.add('hidden');chatMenuButton?.setAttribute('aria-expanded','false');}});
-  document.querySelector('#new-chat-btn').addEventListener('click',async()=>{
+  safeOn(document.querySelector('#new-chat-btn'),'click',async()=>{
     try{users=(await api('/users')).users||[];document.querySelector('#chat-members').innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>'<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.display_name)+' (@'+escapeHtml(u.username)+')</option>').join('');dialog.showModal();}
     catch(error){toast(error.message)}
   });
-  document.querySelector('#new-chat-type').addEventListener('change',e=>document.querySelector('#new-chat-title-label').classList.toggle('hidden',e.target.value!=='group'));
-  document.querySelector('#new-chat-form').addEventListener('submit',async e=>{
-    e.preventDefault();const type=document.querySelector('#new-chat-type').value,memberIds=[...document.querySelector('#chat-members').selectedOptions].map(o=>o.value);
+  safeOn(document.querySelector('#new-chat-type'),'change',e=>document.querySelector('#new-chat-title-label').classList.toggle('hidden',e.target.value!=='group'));
+  safeOn(document.querySelector('#new-chat-form'),'submit',async e=>{
+    e.preventDefault();const type=document.querySelector('#new-chat-type')?.value||'direct',members=document.querySelector('#chat-members');const memberIds=[...(members?.selectedOptions||[])].map(o=>o.value);
     try{if(type==='direct'&&memberIds.length!==1)throw new Error('Selecciona exactamente un familiar para un chat individual.');if(type==='group'&&!memberIds.length)throw new Error('Selecciona al menos un familiar para el grupo.');
-      const {chat}=await api('/chats',json('POST',{type,title:new FormData(e.currentTarget).get('title'),memberIds}));dialog.close();await refreshChats();const actual=chats.find(c=>c.id===chat.id)||chat;await openChat(actual);
+      const {chat}=await api('/chats',json('POST',{type,title:new FormData(e.currentTarget).get('title'),memberIds}));dialog?.close();await refreshChats();const actual=chats.find(c=>c.id===chat.id)||chat;await openChat(actual);
     }catch(err){toast(err.message)}
   });
   document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-  document.querySelector('#chat-list').addEventListener('click',e=>{
+  safeOn(document.querySelector('#chat-list'),'click',e=>{
     const row=e.target.closest('[data-chat-id]');if(row&&e.target.closest('.wa-row-meta')){e.preventDefault();}
   });
   socket?.on('message:new',message=>{
@@ -207,25 +216,25 @@ async function setupChats(){
   });
   socket?.on('message:updated',message=>{if(activeChat?.id===message.chat_id)loadMessages({preserveScroll:true}).catch(()=>{});refreshChats();});
   socket?.on('message:deleted',()=>{if(activeChat)loadMessages({preserveScroll:true}).catch(()=>{});refreshChats();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layout.classList.contains('chat-open'))layout.classList.remove('chat-open');});
+  safeOn(document,'keydown',e=>{if(e.key==='Escape'&&layout?.classList.contains('chat-open'))layout.classList.remove('chat-open');});
   try{users=(await api('/users')).users||[];}catch{}
   await refreshChats();
 }
 async function setupStates(){
-  const list=document.querySelector('#states-list');
+  const list=document.querySelector('#states-list');if(!list){try{await api('/states')}catch{}return;}
   async function refresh(){const {states}=await api('/states');list.innerHTML=states.length?states.map(s=>`<article class="state-card"><small>${escapeHtml(s.display_name)} · ${new Date(s.created_at).toLocaleString('es-ES')}</small><h3>${s.kind==='photo'?'📷 Foto':s.kind==='video'?'🎬 Vídeo':s.kind==='music'?'🎵 Audio':'✨ Momento'}</h3><p>${escapeHtml(s.body||'')}</p>${attachmentLink(s.file_url,'Ver momento adjunto')}</article>`).join(''):'<div class="empty-state">No hay momentos recientes.</div>'}
-  document.querySelector('#state-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const data=Object.fromEntries(new FormData(form));const file=form.querySelector('[name=attachment]').files[0];delete data.attachment;try{data.fileId=await uploadAttachment(file);await api('/states',json('POST',data));form.reset();toast('Momento compartido');refresh()}catch(err){toast(err.message)}});
+  safeOn(document.querySelector('#state-form'),'submit',async e=>{e.preventDefault();const form=e.currentTarget;const data=Object.fromEntries(new FormData(form));const file=form.querySelector('[name=attachment]').files[0];delete data.attachment;try{data.fileId=await uploadAttachment(file);await api('/states',json('POST',data));form.reset();toast('Momento compartido');refresh()}catch(err){toast(err.message)}});
   await refresh();
 }
 async function setupMemories(){
-  const list=document.querySelector('#memory-list');
+  const list=document.querySelector('#memory-list');if(!list)return;
   async function refresh(){const {memories}=await api('/memories');list.innerHTML=memories.length?memories.map(memoryCard).join(''):'<div class="empty-state">El álbum está esperando su primera historia. 💚</div>'}
-  document.querySelector('#memory-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const data=Object.fromEntries(new FormData(form));const file=form.querySelector('[name=attachment]').files[0];delete data.attachment;if(data.takenAt)data.takenAt=new Date(`${data.takenAt}T12:00:00`).toISOString();try{data.fileId=await uploadAttachment(file);await api('/memories',json('POST',data));form.reset();toast('Recuerdo guardado');refresh()}catch(err){toast(err.message)}});
-  document.querySelector('#lola-form').addEventListener('submit',async e=>{e.preventDefault();const q=new FormData(e.currentTarget).get('q');try{const result=await api(`/lola/search?q=${encodeURIComponent(q)}`);document.querySelector('#lola-results').innerHTML=`<p>${escapeHtml(result.answer)}</p>${result.results.map(memoryCard).join('')}`||'<p>No he encontrado nada.</p>'}catch(err){toast(err.message)}});
+  safeOn(document.querySelector('#memory-form'),'submit',async e=>{e.preventDefault();const form=e.currentTarget;const data=Object.fromEntries(new FormData(form));const file=form.querySelector('[name=attachment]').files[0];delete data.attachment;if(data.takenAt)data.takenAt=new Date(`${data.takenAt}T12:00:00`).toISOString();try{data.fileId=await uploadAttachment(file);await api('/memories',json('POST',data));form.reset();toast('Recuerdo guardado');refresh()}catch(err){toast(err.message)}});
+  safeOn(document.querySelector('#lola-form'),'submit',async e=>{e.preventDefault();const q=new FormData(e.currentTarget).get('q');try{const result=await api(`/lola/search?q=${encodeURIComponent(q)}`);document.querySelector('#lola-results').innerHTML=`<p>${escapeHtml(result.answer)}</p>${result.results.map(memoryCard).join('')}`||'<p>No he encontrado nada.</p>'}catch(err){toast(err.message)}});
   await refresh();
 }
 async function setupFamily(){
-  const list=document.querySelector('#family-list');
+  const list=document.querySelector('#family-list');if(!list)return;
   async function refresh(){
     try{
       const {members}=await api('/family');
@@ -234,7 +243,7 @@ async function setupFamily(){
   }
   const dialog=document.querySelector('#invite-dialog');
   document.querySelector('#invite-btn')?.addEventListener('click',()=>dialog.showModal());
-  document.querySelector('#invite-form').addEventListener('submit',async e=>{
+  safeOn(document.querySelector('#invite-form'),'submit',async e=>{
     e.preventDefault();
     const data=Object.fromEntries(new FormData(e.currentTarget));
     try{
@@ -270,14 +279,14 @@ let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',
 async function setupCalls(){
   const target=document.querySelector('#call-target');
   const {users}=await api('/users');
-  target.innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>`<option value="${u.id}">${escapeHtml(u.display_name)}</option>`).join('');
+  if(target)target.innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>`<option value="${u.id}">${escapeHtml(u.display_name)}</option>`).join('');
   await refreshCallHistory();
-  document.querySelector('#call-form').addEventListener('click',e=>{if(e.target.matches('[data-call-type]'))document.querySelector('#call-form').dataset.type=e.target.dataset.callType});
-  document.querySelector('#call-form').addEventListener('submit',async e=>{
+  safeOn(document.querySelector('#call-form'),'click',e=>{if(e.target.matches('[data-call-type]'))document.querySelector('#call-form').dataset.type=e.target.dataset.callType});
+  safeOn(document.querySelector('#call-form'),'submit',async e=>{
     e.preventDefault();const type=e.currentTarget.dataset.type||'voice';const user=target.value;if(!user)return;
     try{await startCall(user,type)}catch(err){setText('#call-status',err.message);toast(err.message)}
   });
-  document.querySelector('#end-call').addEventListener('click',endCall);
+  safeOn(document.querySelector('#end-call'),'click',endCall);
   socket?.on('call:incoming',payload=>{
     localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));
     const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
@@ -395,7 +404,7 @@ function finishLocalCall(message){
   window.AndroidBridge?.stopCallToneAndVibrate();
   localStorage.removeItem('losrisas_pending_call');
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
-  document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;document.querySelector('#local-video').classList.remove('video-active');document.querySelector('#remote-video').classList.remove('video-active');
+  const localVideo=document.querySelector('#local-video'),remoteVideo=document.querySelector('#remote-video');if(localVideo){localVideo.srcObject=null;localVideo.classList.remove('video-active')}if(remoteVideo){remoteVideo.srcObject=null;remoteVideo.classList.remove('video-active')}
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
   activeCall=null;pendingOffer=null;iceQueue=[];pendingAccepted=false;pendingAcceptedCallId=null;setText('#call-status',message);refreshCallHistory();
 }
