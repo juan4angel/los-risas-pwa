@@ -17,3 +17,14 @@ export function minimumRole(role) {
     next();
   };
 }
+
+ 
+export function requireApproved(req, res, next) {
+  if (!req.user || req.user.isApproved !== true) {
+    return res.status(403).json({
+      error: 'Tu solicitud está pendiente de aprobación por Juan Ángel.',
+      code: 'ACCOUNT_PENDING'
+    });
+  }
+  return next();
+}

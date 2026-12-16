@@ -1,41 +1,21 @@
-import {api,json} from './api.js';
-const savedUsername=localStorage.getItem('losrisas_username');
-const loginUsername=document.querySelector('#login-form [name="username"]');
-const rememberUsername=document.querySelector('#remember-username');
-if(savedUsername&&loginUsername)loginUsername.value=savedUsername;
-rememberUsername?.addEventListener('change',()=>{if(!rememberUsername.checked)localStorage.removeItem('losrisas_username');});
-document.querySelector('.password-toggle')?.addEventListener('click',event=>{const input=document.querySelector('#login-password');const visible=input.type==='password';input.type=visible?'text':'password';event.currentTarget.textContent=visible?'Ocultar':'Mostrar';event.currentTarget.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');});
-const forms={login:document.querySelector('#login-form'),register:document.querySelector('#register-form'),bootstrap:document.querySelector('#bootstrap-form')};
-document.querySelectorAll('[data-auth-tab]').forEach(button=>button.addEventListener('click',()=>{
-  document.querySelectorAll('[data-auth-tab]').forEach(b=>b.classList.toggle('active',b===button));
-  Object.entries(forms).forEach(([key,form])=>form.classList.toggle('hidden',key!==button.dataset.authTab));
-  document.querySelector('#auth-error').textContent='';
-}));
-for(const [kind,form] of Object.entries(forms)){
-  form.addEventListener('submit',async event=>{
-    event.preventDefault();const data=Object.fromEntries(new FormData(form));
-    try{
-      const endpoint=kind==='login'?'/auth/login':kind==='register'?'/auth/register':'/auth/bootstrap';
-      await api(endpoint,json('POST',data));
-      if(kind==='login'&&rememberUsername?.checked)localStorage.setItem('losrisas_username',String(data.username||'').trim().toLowerCase());
-      location.href='/';
-    }catch(error){document.querySelector('#auth-error').textContent=error.message}
-  });
-}
-
-fetch('/api/auth/setup-status').then(r=>r.json()).then(status=>{if(!status.canCreateFamily){document.querySelector('[data-auth-tab="bootstrap"]')?.remove();forms.bootstrap?.remove();}}).catch(()=>{});
-
-const inviteCode=new URLSearchParams(location.search).get('invite');
-if(inviteCode){
-  document.querySelector('[data-auth-tab="register"]')?.click();
-  const codeInput=document.querySelector('#register-form [name="code"]');
-  if(codeInput)codeInput.value=inviteCode;
-}
-
+import {api,json,toast} from './api.js';
+const STATE_KEY='losrisas_account_state';
+const $=s=>document.querySelector(s);
+const forms={login:$('#login-form'),register:$('#register-form')};
+const authError=$('#auth-error');
 let deferredInstallPrompt=null;
-const installButton=document.querySelector('#install-app');
-const installedMode=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if(installButton&&installedMode)installButton.classList.add('hidden');
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
-installButton?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;}else toast('En Chrome: abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».');});
-window.addEventListener('appinstalled',()=>installButton?.classList.add('hidden'));
+function activateTab(tab){Object.entries(forms).forEach(([k,f])=>f?.classList.toggle('hidden',k!==tab));document.querySelectorAll('[data-auth-tab]').forEach(b=>b.classList.toggle('active',b.dataset.authTab===tab));if(authError)authError.textContent='';}
+function openChats(){localStorage.setItem(STATE_KEY,'approved');location.replace('/chats.html');}
+const saved=localStorage.getItem('losrisas_username');
+const loginUser=$('#login-form [name="username"]');
+if(saved&&loginUser)loginUser.value=saved;
+$('#remember-username')?.addEventListener('change',e=>{if(!e.target.checked)localStorage.removeItem('losrisas_username');});
+document.querySelectorAll('[data-auth-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.authTab)));
+document.querySelectorAll('.password-toggle').forEach(b=>b.addEventListener('click',()=>{const i=document.getElementById(b.getAttribute('aria-controls'));const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Ocultar':'Mostrar';b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');}));
+forms.login?.addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(forms.login));try{const r=await api('/auth/login',json('POST',d));if($('#remember-username')?.checked)localStorage.setItem('losrisas_username',String(d.username).trim().toLowerCase());else localStorage.removeItem('losrisas_username');if(r.user?.isApproved===false){throw new Error('Esta cuenta todavía no está habilitada. Contacta con el administrador familiar.');}openChats();}catch(err){authError.textContent=err.message;}});
+forms.register?.addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(forms.register));d.displayName=d.username;try{const status=await fetch('/api/auth/setup-status',{cache:'no-store'}).then(r=>r.json()).catch(()=>({canCreateFamily:false}));const endpoint=status.canCreateFamily?'/auth/bootstrap':'/auth/register';const r=await api(endpoint,json('POST',d));if(r.user?.isApproved===false)throw new Error('La cuenta necesita habilitación del administrador familiar.');localStorage.setItem('losrisas_username',String(d.username).trim().toLowerCase());openChats();}catch(err){authError.textContent=err.message;}});
+(async()=>{try{const r=await fetch('/api/auth/me',{credentials:'include',cache:'no-store'});if(r.ok){const d=await r.json();if(d.user?.isApproved===true)openChats();}}catch{}activateTab('login');})();
+const install=$('#install-app');const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(install&&installed)install.classList.add('hidden');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});
+install?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;}else toast('En Chrome, abre el menú ⋮ y elige «Instalar aplicación».');});
+window.addEventListener('appinstalled',()=>install?.classList.add('hidden'));
