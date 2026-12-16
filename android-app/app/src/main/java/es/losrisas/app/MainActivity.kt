@@ -109,9 +109,28 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         setContentView(web)
-        if (savedInstanceState == null) web.loadUrl(intent.getStringExtra("notification_url") ?: appUrl)
-        else web.restoreState(savedInstanceState)
+        if (savedInstanceState == null) {
+            val firstLaunch = !getSharedPreferences("los_risas_app", MODE_PRIVATE).getBoolean("welcome_seen", false)
+            val target = intent.getStringExtra("notification_url")
+                ?: if (firstLaunch) appUrl + "welcome.html" else appUrl
+            web.loadUrl(target)
+        } else web.restoreState(savedInstanceState)
+        requestNotificationPermissionIfNeeded()
     }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                notificationPermissionRequestCode
+            )
+        }
+    }
+
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -139,9 +158,15 @@ class MainActivity : Activity() {
 
     inner class AndroidBridge {
         @JavascriptInterface
-        fun hasNotificationPermission(): Boolean {
-            return Build.VERSION.SDK_INT < 33 ||
-                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        fun hasNotificationPermission(): Boolean = this@MainActivity.hasNotificationPermission()
+
+        @JavascriptInterface
+        fun continueToLogin() {
+            runOnUiThread {
+                getSharedPreferences("los_risas_app", MODE_PRIVATE)
+                    .edit().putBoolean("welcome_seen", true).apply()
+                web.loadUrl(appUrl + "login.html")
+            }
         }
 
         @JavascriptInterface
@@ -237,6 +262,11 @@ class MainActivity : Activity() {
                 else request.deny()
                 pendingRequest = null
             }
+        } else if (requestCode == notificationPermissionRequestCode) {
+            web.evaluateJavascript(
+                "window.dispatchEvent(new Event('android-notification-permission-changed'))",
+                null
+            )
         }
     }
 
