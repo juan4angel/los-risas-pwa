@@ -2,13 +2,13 @@ import {api,json,toast} from './api.js';
 const $=s=>document.querySelector(s);
 const forms={login:$('#login-form'),register:$('#register-form')};
 const authError=$('#auth-error');
-let deferredInstallPrompt=null,registrationOpen=false;
+let deferredInstallPrompt=null,registrationOpen=false,founderName='el fundador';
 function activateTab(tab){Object.entries(forms).forEach(([k,f])=>f?.classList.toggle('hidden',k!==tab));document.querySelectorAll('[data-auth-tab]').forEach(b=>b.classList.toggle('active',b.dataset.authTab===tab));$('#pending-panel')?.classList.add('hidden');if(authError)authError.textContent='';}
 function openChats(){location.replace('/chats.html');}
 function showPending(user){
   forms.login?.classList.add('hidden');forms.register?.classList.add('hidden');$('#auth-tabs')?.classList.add('hidden');$('#pending-panel')?.classList.remove('hidden');
   $('#pending-title').textContent='¡Listo, '+(user?.displayName||'familia')+'!';
-  $('#pending-message').textContent='Tu cuenta está esperando la aprobación de la persona fundadora de Los Risas. Vuelve a entrar más tarde.';
+  $('#pending-message').textContent='Tu cuenta está esperando la aprobación de '+founderName+'. Vuelve a entrar más tarde.';
   authError.textContent='';
 }
 function showNoAccess(){activateTab('login');authError.textContent='Tu cuenta no tiene acceso. Habla con el administrador.';}
@@ -53,7 +53,7 @@ $('#pending-back')?.addEventListener('click',()=>{activateTab('login');$('#auth-
 (async()=>{
   try{
     const status=await fetch('/api/auth/setup-status',{cache:'no-store'}).then(r=>r.json());
-    registrationOpen=status.registrationOpen===true;updateRegistrationUI();
+    registrationOpen=status.registrationOpen===true;founderName=status.founderDisplayName||'el fundador';updateRegistrationUI();
     const r=await fetch('/api/auth/me',{credentials:'include',cache:'no-store'});
     if(r.ok){const d=await r.json();if(d.user?.accountStatus==='pending')showPending(d.user);else if(d.user?.accountStatus==='active'){if(d.user.forcePasswordChange)location.replace('/cambiar-clave.html?required=1');else openChats();}}
     else activateTab('login');
