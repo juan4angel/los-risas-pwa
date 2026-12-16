@@ -69,7 +69,6 @@ export async function hideChat(req, res, next) {
       [req.params.id, req.user.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Conversación no encontrada.' });
-    req.app.get('io').to('user:' + req.user.id).emit('chat:hidden', { chatId: req.params.id });
     return res.json({ ok: true });
   } catch (error) { return next(error); }
 }
