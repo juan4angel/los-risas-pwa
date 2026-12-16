@@ -15,7 +15,12 @@ async function init(){
     localStorage.setItem('losrisas_account_state','approved');
     document.querySelector('#current-user').textContent=`Hola, ${currentUser.displayName}`;
     document.querySelector('#logout-btn').classList.remove('hidden');
-    document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!['fundador','administrador'].includes(currentUser.role)));
+    document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',currentUser.role!=='fundador'));
+    if(currentUser.role==='fundador'){
+      const mobileNav=document.querySelector('.mobile-nav');
+      if(mobileNav&&!mobileNav.querySelector('[data-nav="admin"]')){const link=document.createElement('a');link.href='/admin.html';link.dataset.nav='admin';link.className='admin-only';link.innerHTML='👑<small>Admin</small><span class="pending-badge hidden"></span>';mobileNav.append(link);}
+      try{const p=await api('/admin/pending-users');document.querySelectorAll('.pending-badge').forEach(b=>{b.textContent=p.users.length;b.classList.toggle('hidden',!p.users.length);});}catch{}
+    }
     document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===page));
     applySettings();
     if(window.io){
@@ -138,56 +143,54 @@ async function setupFamily(){
   await refresh();
 }
 async function setupAdmin(){
-  try{
-    const stats=await api('/admin/dashboard');
-    document.querySelector('#admin-stats').innerHTML=Object.entries({Familia:stats.users,Conversaciones:stats.chats,Mensajes:stats.messages,Recuerdos:stats.memories}).map(([k,v])=>`<article class="stat-card"><strong>${v}</strong><small>${k}</small></article>`).join('');
-    const {users}=await api('/users');
-    document.querySelector('#admin-users').innerHTML=users.map(u=>`<article class="surface-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&currentUser.role==='fundador'?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select>`:''}</article>`).join('');
-    document.querySelectorAll('[data-role-user]').forEach(sel=>{sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;sel.addEventListener('change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}})});
-    const inviteSection=document.querySelector('#admin-invite-section');
-    const inviteButton=document.querySelector('#create-family-invite');
-    const inviteResult=document.querySelector('#family-invite-result');
-    const inviteCode=document.querySelector('#family-invite-code');
-    const copyInvite=document.querySelector('#copy-family-invite');
-    let latestInviteCode='';
-    if(currentUser.role==='fundador'&&inviteSection&&inviteButton){
-      inviteButton.addEventListener('click',async()=>{
-        inviteButton.disabled=true;
-        try{
-          const invitation=await api('/invitations',json('POST',{role:'familiar',days:7}));
-          latestInviteCode=invitation.code;
-          inviteCode.textContent=latestInviteCode;
-          inviteResult.classList.remove('hidden');
-          toast('Código creado. Compártelo con la persona que se va a registrar.');
-        }catch(error){toast(error.message)}
-        finally{inviteButton.disabled=false}
-      });
-      copyInvite?.addEventListener('click',async()=>{
-        if(!latestInviteCode)return;
-        try{await navigator.clipboard.writeText(latestInviteCode);toast('Código copiado.')}
-        catch{window.prompt('Copia este código de invitación:',latestInviteCode)}
-      });
-    }else{
-      inviteSection?.classList.add('hidden');
-      inviteResult?.classList.add('hidden');
-    }
-    const pendingSection=document.querySelector('#admin-pending-section');
-    const pendingBox=document.querySelector('#admin-pending-users');
-    if(currentUser.role==='fundador'&&pendingSection&&pendingBox){
-      const loadPending=async()=>{
-        const data=await api('/admin/pending-users');
-        pendingBox.innerHTML=data.users.length?data.users.map(u=>'<article class="surface-card"><strong>'+escapeHtml(u.display_name)+'</strong><small> @'+escapeHtml(u.username)+' · Solicitud del '+new Date(u.created_at).toLocaleString('es-ES')+'</small><button class="button button-primary" type="button" data-approve-user="'+u.id+'">Aprobar cuenta</button></article>').join(''):'<div class="empty-state">No hay solicitudes pendientes. 💚</div>';
-      };
-      pendingBox.addEventListener('click',async event=>{
-        const button=event.target.closest('[data-approve-user]');
-        if(!button)return;
-        button.disabled=true;
-        try{await api('/admin/users/'+button.dataset.approveUser+'/approve',{method:'PATCH'});toast('Cuenta aprobada. Ya puede entrar en Los Risas.');await loadPending();}
-        catch(error){button.disabled=false;toast(error.message)}
-      });
-      await loadPending();
-    }else{pendingSection?.classList.add('hidden');pendingBox?.classList.add('hidden');}
-  }catch(error){toast(error.message)}
+  const stats=await api('/admin/dashboard');
+  document.querySelector('#admin-stats').innerHTML=Object.entries({Familia:stats.users,Conversaciones:stats.chats,Mensajes:stats.messages,Recuerdos:stats.memories}).map(([k,v])=>`<article class="stat-card"><strong>${v}</strong><small>${k}</small></article>`).join('');
+  const pendingBox=document.querySelector('#admin-pending-users');
+  const updateBadges=count=>document.querySelectorAll('.pending-badge').forEach(b=>{b.textContent=count;b.classList.toggle('hidden',!count);});
+  const loadPending=async()=>{
+    const data=await api('/admin/pending-users');
+    pendingBox.innerHTML=data.users.length?data.users.map(u=>`<article class="surface-card admin-member"><div><strong>${escapeHtml(u.display_name)}</strong><small>@${escapeHtml(u.username)} · ${new Date(u.created_at).toLocaleString('es-ES')}</small></div><div class="admin-actions"><button class="button button-primary" type="button" data-approve-user="${u.id}">Aprobar</button><button class="button button-quiet" type="button" data-reject-user="${u.id}">Rechazar</button></div></article>`).join(''):'<div class="empty-state">No hay solicitudes pendientes. 💚</div>';
+    updateBadges(data.users.length);
+  };
+  pendingBox.addEventListener('click',async event=>{
+    const approve=event.target.closest('[data-approve-user]'),reject=event.target.closest('[data-reject-user]');
+    if(!approve&&!reject)return;
+    const id=approve?approve.dataset.approveUser:reject.dataset.rejectUser;
+    if(reject&&!confirm('¿Rechazar esta solicitud? La persona no podrá entrar en Los Risas.'))return;
+    const button=approve||reject;button.disabled=true;
+    try{await api('/admin/users/'+id+(approve?'/approve':'/reject'),{method:'PATCH'});toast(approve?'Cuenta aprobada.':'Solicitud rechazada.');await loadPending();await loadMembers();}
+    catch(error){button.disabled=false;toast(error.message);}
+  });
+  const toggle=document.querySelector('#registration-open-toggle'),label=document.querySelector('#registration-open-label');
+  const refreshRegistration=async()=>{const r=await api('/admin/registration');toggle.checked=r.registrationOpen;label.textContent=r.registrationOpen?'Registro abierto':'Registro cerrado';};
+  toggle?.addEventListener('change',async()=>{toggle.disabled=true;try{const r=await api('/admin/registration',json('PUT',{registrationOpen:toggle.checked}));toggle.checked=r.registrationOpen;label.textContent=r.registrationOpen?'Registro abierto':'Registro cerrado';toast(r.registrationOpen?'Registro abierto.':'Registro cerrado.');}catch(error){toggle.checked=!toggle.checked;toast(error.message);}finally{toggle.disabled=false;}});
+  const inviteButton=document.querySelector('#invite-family-link'),inviteResult=document.querySelector('#family-invite-result'),inviteMessage=document.querySelector('#family-invite-message');
+  inviteButton?.addEventListener('click',async()=>{
+    const url=location.origin+'/login.html';
+    const message='¡Hola! Te invito a Los Risas, nuestro espacio familiar.\n\nAbre este enlace: '+url+'\n\nAndroid: pulsa «Instalar» en la aplicación o en Chrome. iPhone: pulsa Compartir > Añadir a pantalla de inicio.\n\nDespués pulsa «Crear usuario», elige cómo quieres que te llamemos y crea tu usuario y contraseña. El fundador tendrá que aprobar tu cuenta antes de que puedas entrar.';
+    try{if(navigator.share)await navigator.share({title:'Invitación a Los Risas',text:message,url});else{await navigator.clipboard.writeText(message);toast('Invitación copiada. Ya puedes enviarla.');}inviteMessage.textContent=message;inviteResult.classList.remove('hidden');}
+    catch(error){if(error.name!=='AbortError'){try{await navigator.clipboard.writeText(message);toast('Invitación copiada.');}catch{inviteMessage.textContent=message;inviteResult.classList.remove('hidden');}}}
+  });
+  const membersBox=document.querySelector('#admin-users');
+  async function loadMembers(){
+    const data=await api('/admin/members');
+    membersBox.innerHTML=data.users.length?data.users.map(u=>{
+      const blocked=u.account_status!=='active';
+      return `<article class="surface-card admin-member"><div><strong>${escapeHtml(u.display_name)}</strong><small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${escapeHtml(u.account_status)}</small></div><div class="admin-actions"><button class="button button-secondary" type="button" data-member-status="${u.id}" data-next-status="${blocked?'active':'blocked'}">${blocked?'Desbloquear':'Bloquear'}</button><button class="button button-quiet" type="button" data-reset-password="${u.id}">Restablecer contraseña</button><button class="button button-quiet" type="button" data-remove-member="${u.id}">Quitar</button></div></article>`;
+    }).join(''):'<div class="empty-state">Todavía no hay miembros aprobados.</div>';
+  }
+  membersBox.addEventListener('click',async event=>{
+    const statusButton=event.target.closest('[data-member-status]'),reset=event.target.closest('[data-reset-password]'),remove=event.target.closest('[data-remove-member]');
+    if(!statusButton&&!reset&&!remove)return;
+    const button=statusButton||reset||remove;button.disabled=true;
+    try{
+      if(statusButton){await api('/admin/users/'+statusButton.dataset.memberStatus+'/status',json('PATCH',{status:statusButton.dataset.nextStatus}));toast(statusButton.dataset.nextStatus==='active'?'Cuenta desbloqueada.':'Cuenta bloqueada.');}
+      if(remove){if(!confirm('¿Quitar a esta persona de la familia? Su acceso quedará revocado.')){button.disabled=false;return;}await api('/admin/users/'+remove.dataset.removeMember,{method:'DELETE'});toast('Acceso retirado.');}
+      if(reset){if(!confirm('Se generará una contraseña temporal que tendrás que entregar a esta persona. ¿Continuar?')){button.disabled=false;return;}const r=await api('/admin/users/'+reset.dataset.resetPassword+'/reset-password',{method:'POST'});const text='Contraseña temporal de '+r.user.display_name+': '+r.temporaryPassword;try{await navigator.clipboard.writeText(text);alert(text+'\n\nSe ha copiado al portapapeles. La persona deberá cambiarla al entrar.');}catch{prompt('Entrega esta contraseña temporal. La persona deberá cambiarla al entrar:',r.temporaryPassword);}}
+      await loadMembers();
+    }catch(error){toast(error.message);button.disabled=false;}
+  });
+  await Promise.all([loadPending(),loadMembers(),refreshRegistration()]);
 }
 let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null;
 async function setupCalls(){
