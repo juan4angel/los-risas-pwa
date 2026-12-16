@@ -28,7 +28,7 @@ test('home page shares the mobile shell and Android capture/keyboard fixes are p
   assert.match(home, /mobile-shell\\.js/);
   assert.match(shell, /'inicio','chats','estados','llamadas'/);
   assert.doesNotMatch(activity, /FLAG_SECURE/);
-  assert.match(activity, /onrender\\.com\\/\"/);
+  assert.ok(activity.includes('https://los-risas-familia-2xzf.onrender.com/'));
   assert.match(fixes, /flex-direction:column/);
   assert.match(fixes, /z-index:9999/);
 });
