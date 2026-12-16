@@ -3,9 +3,10 @@ export function allowRoles(...roles){return(req,res,next)=>{if(!req.user||!roles
 export function minimumRole(role){return(req,res,next)=>{if(!req.user||(hierarchy[req.user.role]??-1)<(hierarchy[role]??99))return res.status(403).json({error:'Permisos insuficientes.'});next();};}
 export function requireApproved(req,res,next){
   if(!req.user)return res.status(401).json({error:'Necesitas iniciar sesión.'});
-  if(req.user.accountStatus!=='active'||req.user.isApproved!==true)return res.status(403).json({
-    error:req.user.accountStatus==='pending'?'Tu cuenta está pendiente de aprobación.':'Tu cuenta no tiene acceso. Habla con el administrador.',
-    code:req.user.accountStatus==='pending'?'ACCOUNT_PENDING':'ACCOUNT_NO_ACCESS'
+  const status=req.user.accountStatus||(req.user.isApproved===true?'active':'pending');
+  if(status!=='active'||req.user.isActive===false||req.user.isApproved===false)return res.status(403).json({
+    error:status==='pending'?'Tu cuenta está pendiente de aprobación.':'Tu cuenta no tiene acceso. Habla con el administrador.',
+    code:status==='pending'?'ACCOUNT_PENDING':'ACCOUNT_NO_ACCESS'
   });
   return next();
 }
