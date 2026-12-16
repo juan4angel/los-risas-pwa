@@ -18,7 +18,7 @@ for(const [kind,form] of Object.entries(forms)){
       const endpoint=kind==='login'?'/auth/login':kind==='register'?'/auth/register':'/auth/bootstrap';
       await api(endpoint,json('POST',data));
       if(kind==='login'&&rememberUsername?.checked)localStorage.setItem('losrisas_username',String(data.username||'').trim().toLowerCase());
-      location.href='/';
+      location.replace('/chats.html');
     }catch(error){document.querySelector('#auth-error').textContent=error.message}
   });
 }
