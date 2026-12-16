@@ -13,6 +13,6 @@
 <main class="profile-wrap"><a class="backlink" href="/">← Volver a Los Risas</a>
 <section class="profile-card"><p class="eyebrow">TU CUENTA FAMILIAR</p><h1>Mi perfil</h1><p class="muted">Personaliza cómo te verá tu familia.</p>
 <div class="photo-area"><img id="avatar" class="profile-photo" alt="Tu foto de perfil" hidden><div id="avatar-placeholder" class="photo-placeholder">👤</div><label class="button button-secondary" for="photo">📷 Elegir foto</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><span class="hint">JPG, PNG, WEBP o GIF. Máximo 50 MB.</span></div>
-<form id="profile-form" class="profile-form"><label>Nombre que verá tu familia<input id="display-name" name="displayName" maxlength="60" required></label><label>Nombre de usuario<input id="username" disabled></label><label>Tipo de cuenta<input id="role" disabled></label><button class="button button-primary" type="submit">Guardar cambios</button></form>
+<form id="profile-form" class="profile-form"><label>Nombre que verá tu familia<input id="display-name" name="displayName" minlength="2" maxlength="30" required></label><label>Nombre de usuario<input id="username" disabled></label><label>Tipo de cuenta<input id="role" disabled></label><button class="button button-primary" type="submit">Guardar cambios</button></form>
 <p id="status" class="form-error" role="status"></p></section></main>
 <script type="module" src="/js/profile.js"></script></body></html>
