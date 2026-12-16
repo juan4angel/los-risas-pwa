@@ -25,7 +25,7 @@ test('PWA shell is versioned v6 and includes the settings screen', async () => {
 
 test('home page shares the mobile shell and Android capture/keyboard fixes are present', async () => {
   const [home, shell, activity, fixes] = await Promise.all([read('../frontend/index.html'), read('../frontend/js/mobile-shell.js'), read('../android-app/app/src/main/java/es/losrisas/app/MainActivity.kt'), read('../frontend/css/los-risas-fixes.css')]);
-  assert.match(home, /mobile-shell\\.js/);
+  assert.ok(home.includes('/js/mobile-shell.js'));
   assert.match(shell, /'inicio','chats','estados','llamadas'/);
   assert.doesNotMatch(activity, /FLAG_SECURE/);
   assert.ok(activity.includes('https://los-risas-familia-2xzf.onrender.com/'));
