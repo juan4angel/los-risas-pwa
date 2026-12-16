@@ -28,7 +28,7 @@ export async function authenticate(req, res, next) {
   try {
     const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
     const { rows } = await query(
-      'SELECT id,username,display_name,role FROM users WHERE id=$1 AND is_active=true',
+      'SELECT id,username,display_name,role,is_approved FROM users WHERE id=$1 AND is_active=true',
       [payload.sub]
     );
     if (!rows[0]) return res.status(401).json({ error: 'La cuenta no existe o está desactivada.' });
@@ -36,7 +36,8 @@ export async function authenticate(req, res, next) {
       id: rows[0].id,
       username: rows[0].username,
       displayName: rows[0].display_name,
-      role: rows[0].role
+      role: rows[0].role,
+      isApproved: rows[0].is_approved === true
     };
     if (Number.isFinite(payload.exp) && payload.exp * 1000 - Date.now() < (env.sessionDays * DAY_MS) / 2) {
       res.cookie('lr_access', signAccessToken(rows[0]), sessionCookieOptions);
