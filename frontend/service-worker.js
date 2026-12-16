@@ -1,9 +1,9 @@
-const CACHE = 'los-risas-shell-v3';
+const CACHE = 'los-risas-shell-v4';
 const SHELL = [
   '/', '/login.html', '/chats.html', '/llamadas.html', '/estados.html',
   '/recuerdos.html', '/familia.html', '/perfil.html', '/manifest.json',
   '/css/variables.css', '/css/base.css', '/css/components.css', '/css/layout.css',
-  '/css/responsive.css', '/css/abuela.css', '/js/api.js', '/js/app.js',
+  '/css/responsive.css', '/css/abuela.css', '/css/risas-modern.css', '/js/api.js', '/js/app.js',
   '/js/auth.js', '/js/profile.js', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'
 ];
 
