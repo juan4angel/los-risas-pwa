@@ -35,3 +35,22 @@ test('chat viewport does not use manual visualViewport height calculations', asy
   assert.doesNotMatch(app, /visualViewport/);
   assert.doesNotMatch(app, /--wa-vh/);
 });
+
+test('Moments and Calls share the native shell, theme and three tabs', async () => {
+  const [moments, calls, css, shell] = await Promise.all([
+    read('../frontend/estados.html'), read('../frontend/llamadas.html'),
+    read('../frontend/css/mobile-whatsapp.css'), read('../frontend/js/mobile-shell.js')
+  ]);
+  for (const html of [moments, calls]) {
+    assert.match(html, /interactive-widget=resizes-content/);
+    assert.match(html, /mobile-whatsapp\.css/);
+    assert.match(html, /mobile-shell\.js/);
+    assert.doesNotMatch(html, /<nav class="mobile-nav"/);
+  }
+  assert.match(css, /body\[data-page="estados"\]/);
+  assert.match(css, /body\[data-page="llamadas"\]/);
+  assert.match(css, /body\.wa-light\[data-page="estados"\]/);
+  assert.match(css, /body\.wa-light\[data-page="llamadas"\]/);
+  assert.match(shell, /paths\.forEach/);
+  assert.match(shell, /key===page/);
+});
