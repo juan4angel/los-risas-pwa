@@ -6,6 +6,7 @@ export async function api(path,options={}) {
   const data=await response.json().catch(()=>({}));
   if(!response.ok) {
     if(response.status===401 && !location.pathname.endsWith('login.html')) location.href='/login.html';
+    if(response.status===403 && data.code==='ACCOUNT_PENDING' && !location.pathname.endsWith('login.html')) location.href='/login.html?pending=1';
     throw new Error(data.error||'No se pudo completar la operación.');
   }
   return data;
