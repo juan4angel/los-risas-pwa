@@ -7,6 +7,12 @@ async function init(){
   if(page==='login')return;
   try{
     const result=await api('/auth/me');currentUser=result.user;
+    if(currentUser.isApproved===false){
+      localStorage.setItem('losrisas_account_state','pending');
+      location.replace('/login.html?pending=1');
+      return;
+    }
+    localStorage.setItem('losrisas_account_state','approved');
     document.querySelector('#current-user').textContent=`Hola, ${currentUser.displayName}`;
     document.querySelector('#logout-btn').classList.remove('hidden');
     document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!['fundador','administrador'].includes(currentUser.role)));
@@ -138,6 +144,22 @@ async function setupAdmin(){
     const {users}=await api('/users');
     document.querySelector('#admin-users').innerHTML=users.map(u=>`<article class="surface-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&currentUser.role==='fundador'?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select>`:''}</article>`).join('');
     document.querySelectorAll('[data-role-user]').forEach(sel=>{sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;sel.addEventListener('change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}})});
+    const pendingSection=document.querySelector('#admin-pending-section');
+    const pendingBox=document.querySelector('#admin-pending-users');
+    if(currentUser.role==='fundador'&&pendingSection&&pendingBox){
+      const loadPending=async()=>{
+        const data=await api('/admin/pending-users');
+        pendingBox.innerHTML=data.users.length?data.users.map(u=>'<article class="surface-card"><strong>'+escapeHtml(u.display_name)+'</strong><small> @'+escapeHtml(u.username)+' · Solicitud del '+new Date(u.created_at).toLocaleString('es-ES')+'</small><button class="button button-primary" type="button" data-approve-user="'+u.id+'">Aprobar cuenta</button></article>').join(''):'<div class="empty-state">No hay solicitudes pendientes. 💚</div>';
+      };
+      pendingBox.addEventListener('click',async event=>{
+        const button=event.target.closest('[data-approve-user]');
+        if(!button)return;
+        button.disabled=true;
+        try{await api('/admin/users/'+button.dataset.approveUser+'/approve',{method:'PATCH'});toast('Cuenta aprobada. Ya puede entrar en Los Risas.');await loadPending();}
+        catch(error){button.disabled=false;toast(error.message)}
+      });
+      await loadPending();
+    }else{pendingSection?.classList.add('hidden');pendingBox?.classList.add('hidden');}
   }catch(error){toast(error.message)}
 }
 let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null;
