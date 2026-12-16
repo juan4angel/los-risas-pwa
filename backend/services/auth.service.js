@@ -4,7 +4,8 @@ import { query } from '../config/database.js';
 
 export const publicUser = row => ({
   id: row.id, username: row.username, displayName: row.display_name,
-  role: row.role, avatarUrl: row.avatar_url, createdAt: row.created_at
+  role: row.role, avatarUrl: row.avatar_url, createdAt: row.created_at,
+  isApproved: row.is_approved !== false
 });
 
 export async function createUser({ username, displayName, password, role = 'familiar', invitationId = null }) {
