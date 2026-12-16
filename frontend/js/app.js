@@ -21,6 +21,13 @@ async function init(){
     if(window.io){
       socket=window.io();
       socket.on('connect_error',()=>{});
+      socket.on('pin:access-request',payload=>{
+        if(currentUser?.role!=='fundador')return;
+        const message=(payload.displayName||'Un familiar')+' ha olvidado su PIN y pide entrar a Los Risas.';
+        window.AndroidBridge?.showNotification('Solicitud de acceso · Los Risas',message,'/admin.html');
+        toast(message);
+        if(page==='admin')window.dispatchEvent(new CustomEvent('losrisas-pin-request'));
+      });
     }
     await loadPage();
   }catch(error){toast(error.message||'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.');}
@@ -158,7 +165,7 @@ async function setupChats(){
   safeOn(list,'click',e=>{if(suppressRowClick){suppressRowClick=false;e.preventDefault();return;}const save=e.target.closest('[data-save-chat]');if(save){e.stopPropagation();const id=save.dataset.saveChat,values=savedState(),next=values.includes(id)?values.filter(x=>x!==id):[...values,id];localStorage.setItem(savedKey,JSON.stringify(next));renderList();toast(next.includes(id)?'Conversación guardada en este móvil':'Conversación quitada de guardados');return;}const row=e.target.closest('[data-chat-id]');if(row){const chat=chats.find(c=>c.id===row.dataset.chatId);if(chat)openChat(chat).catch(err=>toast(err.message));}});
   safeOn(contacts,'click',e=>{const row=e.target.closest('[data-user-id]');if(row)startDirectChat(row.dataset.userId);});
   safeOn(search,'input',()=>{const q=search.value.trim().toLocaleLowerCase('es');renderList();showContacts(q);});
-  filterButtons.forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.chatFilter;renderList();}));
+  filterButtons.forEach(b=>safeOn(b,'click',()=>{activeFilter=b.dataset.chatFilter;renderList();}));
   safeOn(document.querySelector('#back-to-chats'),'click',()=>{layout?.classList.remove('chat-open');document.querySelector('#message-input')?.blur();});
   safeOn(document.querySelector('#emoji-btn'),'click',()=>{const input=document.querySelector('#message-input');if(input){input.value+=' 😊';input.focus();}});
   safeOn(document.querySelector('#message-form'),'submit',async e=>{
@@ -201,7 +208,7 @@ async function setupChats(){
       const {chat}=await api('/chats',json('POST',{type,title:new FormData(e.currentTarget).get('title'),memberIds}));dialog?.close();await refreshChats();const actual=chats.find(c=>c.id===chat.id)||chat;await openChat(actual);
     }catch(err){toast(err.message)}
   });
-  document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+  document.querySelectorAll('[data-close-dialog]').forEach(b=>safeOn(b,'click',()=>b.closest('dialog')?.close()));
   safeOn(document.querySelector('#chat-list'),'click',e=>{
     const row=e.target.closest('[data-chat-id]');if(row&&e.target.closest('.wa-row-meta')){e.preventDefault();}
   });
@@ -255,9 +262,9 @@ async function setupFamily(){
       const note=document.createElement('p');note.textContent='Código de invitación: '+result.code;
       const url=document.createElement('p');url.className='tiny';url.textContent=inviteUrl;
       const copy=document.createElement('button');copy.type='button';copy.className='button button-secondary full';copy.textContent='Copiar enlace de invitación';
-      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(inviteUrl);toast('Enlace copiado. Ya puedes enviarlo.')}catch{toast('Mantén pulsado el enlace para copiarlo.')}});
+      safeOn(copy,'click',async()=>{try{await navigator.clipboard.writeText(inviteUrl);toast('Enlace copiado. Ya puedes enviarlo.')}catch{toast('Mantén pulsado el enlace para copiarlo.')}});
       const share=document.createElement('button');share.type='button';share.className='button button-primary full';share.textContent='Compartir invitación';
-      share.addEventListener('click',async()=>{if(navigator.share){try{await navigator.share({title:'Invitación a Los Risas',text:message,url:inviteUrl})}catch{}}else if(result.phone){const phone=result.phone.replace(/\D/g,'');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener')}else{try{await navigator.clipboard.writeText(message);toast('Invitación copiada para compartir.')}catch{toast('Copia el enlace para compartirlo.')}}});
+      safeOn(share,'click',async()=>{if(navigator.share){try{await navigator.share({title:'Invitación a Los Risas',text:message,url:inviteUrl})}catch{}}else if(result.phone){const phone=result.phone.replace(/\D/g,'');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener')}else{try{await navigator.clipboard.writeText(message);toast('Invitación copiada para compartir.')}catch{toast('Copia el enlace para compartirlo.')}}});
       resultBox.append(note,url,copy,share);
       if(result.phone){const whatsapp=document.createElement('a');whatsapp.className='button button-secondary full';whatsapp.href='https://wa.me/'+result.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(message);whatsapp.target='_blank';whatsapp.rel='noopener';whatsapp.textContent='Enviar directamente por WhatsApp';resultBox.append(whatsapp)}
       toast('Invitación creada');
@@ -269,10 +276,54 @@ async function setupFamily(){
 async function setupAdmin(){
   try{
     const stats=await api('/admin/dashboard');
-    document.querySelector('#admin-stats').innerHTML=Object.entries({Familia:stats.users,Conversaciones:stats.chats,Mensajes:stats.messages,Recuerdos:stats.memories}).map(([k,v])=>`<article class="stat-card"><strong>${v}</strong><small>${k}</small></article>`).join('');
-    const {users}=await api('/users');
-    document.querySelector('#admin-users').innerHTML=users.map(u=>`<article class="surface-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&currentUser.role==='fundador'?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select>`:''}</article>`).join('');
-    document.querySelectorAll('[data-role-user]').forEach(sel=>{sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;sel.addEventListener('change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}})});
+    const statsRoot=document.querySelector('#admin-stats');
+    if(statsRoot)statsRoot.innerHTML=Object.entries({Familia:stats.users,Conversaciones:stats.chats,Mensajes:stats.messages,Recuerdos:stats.memories}).map(([k,v])=>`<article class="stat-card"><strong>${v}</strong><small>${k}</small></article>`).join('');
+    const usersResult=await api('/users');
+    const users=usersResult.users||[];
+    const usersRoot=document.querySelector('#admin-users');
+    const isFounder=currentUser.role==='fundador';
+    if(usersRoot)usersRoot.innerHTML=users.map(u=>`<article class="surface-card admin-member-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&isFounder?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select><button type="button" class="button button-secondary" data-reset-pin-user="${u.id}">Restablecer PIN</button>`:''}</article>`).join('');
+    document.querySelectorAll('[data-role-user]').forEach(sel=>{
+      sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;
+      safeOn(sel,'change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}});
+    });
+    if(isFounder){
+      let section=document.querySelector('#pin-requests-section');
+      if(!section&&statsRoot){section=document.createElement('section');section.id='pin-requests-section';section.className='pin-requests-section';section.innerHTML='<div class="pin-requests-heading"><div><span>🔐 ACCESO FAMILIAR</span><h2>Solicitudes para recuperar el PIN</h2><p>Autoriza a un familiar para que pueda crear un PIN nuevo.</p></div><strong id="pin-request-count">0</strong></div><div id="pin-requests" aria-live="polite"><p class="tiny muted">Cargando solicitudes…</p></div>';statsRoot.before(section);}
+      const requestRoot=document.querySelector('#pin-requests');
+      const countRoot=document.querySelector('#pin-request-count');
+      async function refreshRequests(){
+        try{
+          const {requests=[]}=await api('/admin/pin-requests');
+          if(countRoot)countRoot.textContent=String(requests.length);
+          if(requestRoot)requestRoot.innerHTML=requests.length?requests.map(r=>`<article class="pin-request-card"><div><strong>${escapeHtml(r.display_name)}</strong><small>@${escapeHtml(r.username)} · ${new Date(r.created_at).toLocaleString('es-ES')}</small><p>Ha olvidado su PIN y pide entrar a Los Risas.</p></div><div class="pin-request-actions"><button type="button" class="button button-primary" data-approve-pin-request="${r.id}">Autorizar entrada (y permitir nuevo PIN)</button><button type="button" class="button button-secondary" data-reject-pin-request="${r.id}">Rechazar</button></div></article>`).join(''):'<p class="tiny muted">No hay solicitudes pendientes.</p>';
+        }catch(error){if(requestRoot)requestRoot.innerHTML='<p class="tiny muted">No se pudieron cargar las solicitudes: '+escapeHtml(error.message)+'</p>';}
+      }
+      safeOn(requestRoot,'click',async event=>{
+        const approve=event.target.closest('[data-approve-pin-request]');
+        const reject=event.target.closest('[data-reject-pin-request]');
+        if(!approve&&!reject)return;
+        const id=(approve||reject).dataset.approvePinRequest||(approve||reject).dataset.rejectPinRequest;
+        try{
+          await api('/admin/pin-requests/'+encodeURIComponent(id)+(approve?'/approve':'/reject'),json('POST',{}));
+          toast(approve?'Acceso autorizado. El familiar ya puede elegir un PIN nuevo.':'Solicitud rechazada.');
+          await refreshRequests();
+        }catch(error){toast(error.message)}
+      });
+      window.addEventListener('losrisas-pin-request',refreshRequests);
+      await refreshRequests();
+      safeOn(usersRoot,'click',async event=>{
+        const button=event.target.closest('[data-reset-pin-user]');
+        if(!button)return;
+        const entered=window.prompt('Escribe el nuevo PIN de 4 cifras. Déjalo vacío para borrar el PIN y obligar a solicitar acceso al Fundador.');
+        if(entered===null)return;
+        if(entered!==''&&!/^\d{4}$/.test(entered)){toast('El PIN debe tener exactamente 4 cifras.');return;}
+        try{
+          const result=await api('/admin/users/'+encodeURIComponent(button.dataset.resetPinUser)+'/pin',json('POST',{pin:entered||null}));
+          toast(result.hasPin?'PIN actualizado correctamente.':'PIN borrado. El familiar deberá solicitar acceso.');
+        }catch(error){toast(error.message)}
+      });
+    }
   }catch(error){toast(error.message)}
 }
 let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null;
