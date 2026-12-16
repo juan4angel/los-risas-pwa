@@ -15,8 +15,10 @@ function validateAccount({ username, displayName, password }) {
 
 export async function setupStatus(_req, res, next) {
   try {
-    const { rows } = await query("SELECT setting_value FROM family_settings WHERE setting_key='registration_open'");
-    return res.json({ registrationOpen: rows[0]?.setting_value === true });
+    const { rows } = await query(`SELECT
+      (SELECT setting_value FROM family_settings WHERE setting_key='registration_open') AS registration_open,
+      (SELECT display_name FROM users WHERE role='fundador' LIMIT 1) AS founder_display_name`);
+    return res.json({ registrationOpen: rows[0]?.registration_open === true, founderDisplayName: rows[0]?.founder_display_name || 'el fundador' });
   } catch (error) { return next(error); }
 }
 
