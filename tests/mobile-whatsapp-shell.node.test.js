@@ -43,7 +43,7 @@ test('v6 dark palette improves tabs, search, filters, menus and empty cards', as
   assert.match(css, /file-selector-button/);
   assert.match(css, /video:not\(\.video-active\)/);
   assert.match(sw, /los-risas-shell-v6/);
-  assert.match(chats, /wa-floating-new/);
+  assert.match(css, /wa-floating-new/);
 });
 
 test('call video panels stay hidden until media streams are attached', async () => {
