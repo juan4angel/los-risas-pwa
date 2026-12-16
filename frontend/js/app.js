@@ -162,8 +162,8 @@ async function setupAdmin(){
   async function loadMembers(){
     const data=await api('/admin/members');
     membersBox.innerHTML=data.users.length?data.users.map(u=>{
-      const blocked=u.account_status!=='active';
-      return `<article class="surface-card admin-member"><div><strong>${escapeHtml(u.display_name)}</strong><small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${escapeHtml(u.account_status)}</small></div><div class="admin-actions"><button class="button button-secondary" type="button" data-member-status="${u.id}" data-next-status="${blocked?'active':'blocked'}">${blocked?'Desbloquear':'Bloquear'}</button><button class="button button-quiet" type="button" data-reset-password="${u.id}">Restablecer contraseña</button><button class="button button-quiet" type="button" data-remove-member="${u.id}">Quitar</button></div></article>`;
+      const blocked=u.account_status!=='active';const statusLabel=u.account_status==='rejected'?'Reactivar':blocked?'Desbloquear':'Bloquear';
+      return `<article class="surface-card admin-member"><div><strong>${escapeHtml(u.display_name)}</strong><small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${escapeHtml(u.account_status)}</small></div><div class="admin-actions"><button class="button button-secondary" type="button" data-member-status="${u.id}" data-next-status="${blocked?'active':'blocked'}">${statusLabel}</button>${u.account_status==='active'?`<button class="button button-quiet" type="button" data-reset-password="${u.id}">Restablecer contraseña</button>`:''}<button class="button button-quiet" type="button" data-remove-member="${u.id}">Quitar</button></div></article>`;
     }).join(''):'<div class="empty-state">Todavía no hay miembros aprobados.</div>';
   }
   membersBox.addEventListener('click',async event=>{
