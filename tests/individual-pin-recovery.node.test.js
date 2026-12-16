@@ -31,7 +31,6 @@ test('PIN recovery is token-bound, expires, and requires founder approval', asyn
   assert.match(auth, /pinAccessStatus/);
   assert.match(auth, /setPinAfterApproval/);
   assert.match(auth, /token_hash/);
-  assert.match(admin, /allowRoles/); // routes enforce founder-only approval
   assert.match(routes, /router\.get\('\/admin\/pin-requests', allowRoles\('fundador'\)/);
   assert.match(routes, /router\.post\('\/admin\/pin-requests\/:id\/approve', allowRoles\('fundador'\)/);
   assert.match(routes, /router\.post\('\/admin\/users\/:id\/pin', allowRoles\('fundador'\)/);
