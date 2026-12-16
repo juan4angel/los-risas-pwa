@@ -31,6 +31,9 @@ export const env = {
   turnServerPassword: process.env.TURN_SERVER_PASSWORD || '',
   meteredAppName: process.env.METERED_APP_NAME || '',
   meteredCredentialApiKey: process.env.METERED_CREDENTIAL_API_KEY || '',
+  vapidPublicKey: process.env.VAPID_PUBLIC_KEY || '',
+  vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || '',
+  vapidSubject: process.env.VAPID_SUBJECT || '',
   lolaEnabled: process.env.LOLA_ENABLED === 'true'
 };
 

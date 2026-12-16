@@ -14,6 +14,7 @@ import * as lola from '../controllers/lola.controller.js';
 import * as uploads from '../controllers/uploads.controller.js';
 import * as admin from '../controllers/admin.controller.js';
 import * as calls from '../controllers/calls.controller.js';
+import * as push from '../controllers/push.controller.js';
 import { upload } from '../middleware/upload.js';
 
 const router = Router();
@@ -30,6 +31,7 @@ const loginLimit = rateLimit({
 
 router.get('/health', (req, res) => res.json({ ok: true, app: 'Los Risas', time: new Date().toISOString() }));
 router.get('/auth/setup-status', auth.setupStatus);
+router.get('/push/vapid-public-key', push.vapidPublicKey);
 router.post('/auth/bootstrap', loginLimit, auth.bootstrap);
 router.post('/auth/register', loginLimit, auth.register);
 router.post('/auth/login', loginLimit, auth.login);
@@ -37,6 +39,8 @@ router.post('/auth/logout', auth.logout);
 router.get('/auth/me', authenticate, auth.me);
 
 router.use(authenticate);
+router.post('/push/subscribe', push.subscribe);
+router.post('/push/unsubscribe', push.unsubscribe);
 router.get('/users', users.listUsers);
 router.patch('/users/me', users.updateProfile);
 router.patch('/users/:id/role', allowRoles('fundador', 'administrador'), users.updateRole);
