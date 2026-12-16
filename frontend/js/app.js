@@ -184,6 +184,11 @@ async function setupChats(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layout.classList.contains('chat-open'))layout.classList.remove('chat-open');});
   try{users=(await api('/users')).users||[];}catch{}
   await refreshChats();
+  const requestedChatId = new URLSearchParams(location.search).get('chatId');
+  if (requestedChatId) {
+    const requestedChat = chats.find(chat => chat.id === requestedChatId);
+    if (requestedChat) await openChat(requestedChat);
+  }
 }
 async function setupStates(){
   const list=document.querySelector('#states-list');
