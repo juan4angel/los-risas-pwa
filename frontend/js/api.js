@@ -7,7 +7,8 @@ export async function api(path,options={}) {
   if(!response.ok) {
     if(response.status===401 && !location.pathname.endsWith('login.html')) location.href='/login.html';
     if(response.status===403 && data.code==='ACCOUNT_PENDING' && !location.pathname.endsWith('login.html')) location.href='/login.html?pending=1';
-    throw new Error(data.error||'No se pudo completar la operación.');
+    if(response.status===403 && data.code==='PASSWORD_CHANGE_REQUIRED' && !location.pathname.endsWith('cambiar-clave.html')) location.href='/cambiar-clave.html?required=1';
+    const error=new Error(data.error||'No se pudo completar la operación.');error.code=data.code;throw error;
   }
   return data;
 }
