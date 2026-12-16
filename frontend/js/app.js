@@ -282,7 +282,7 @@ async function setupAdmin(){
     const users=usersResult.users||[];
     const usersRoot=document.querySelector('#admin-users');
     const isFounder=currentUser.role==='fundador';
-    if(usersRoot)usersRoot.innerHTML=users.map(u=>`<article class="surface-card admin-member-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${u.role!=='fundador'&&isFounder?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select><button type="button" class="button button-secondary" data-reset-pin-user="${u.id}">Restablecer PIN</button>`:''}</article>`).join('');
+    if(usersRoot)usersRoot.innerHTML=users.map(u=>`<article class="surface-card admin-member-card"><strong>${escapeHtml(u.display_name)}</strong><small> @${escapeHtml(u.username)} · ${escapeHtml(u.role)}</small>${isFounder?`<select data-role-user="${u.id}"><option value="familiar">Familiar</option><option value="infantil">Infantil</option><option value="administrador">Administrador</option></select><button type="button" class="button button-secondary" data-reset-pin-user="${u.id}">Restablecer PIN</button>`:''}</article>`).join('');
     document.querySelectorAll('[data-role-user]').forEach(sel=>{
       sel.value=users.find(u=>u.id===sel.dataset.roleUser)?.role;
       safeOn(sel,'change',async()=>{try{await api(`/users/${sel.dataset.roleUser}/role`,json('PATCH',{role:sel.value}));toast('Rol actualizado')}catch(e){toast(e.message)}});
