@@ -59,7 +59,7 @@ export async function setUserPin(req,res,next) {
       return res.status(400).json({error:'El PIN debe tener exactamente 4 cifras o dejarse vacío para borrarlo.'});
     const pinHash=raw===null||raw===''?null:await bcrypt.hash(raw,12);
     const {rows}=await query(
-      `UPDATE users SET pin_hash=$1 WHERE id=$2 AND is_active=true AND role<>'fundador'
+      `UPDATE users SET pin_hash=$1 WHERE id=$2 AND is_active=true
        RETURNING id,display_name`,
       [pinHash,req.params.id]
     );
