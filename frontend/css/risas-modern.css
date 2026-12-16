@@ -53,3 +53,43 @@ input,textarea,select{background:#111f34!important;color:#edf4ff!important;borde
  .lola-banner{gap:12px;padding:18px}.lola-banner .button{margin-left:0}
 }
 @media(prefers-reduced-motion:no-preference){.button,.side-nav a,.chat-item,.wa-chat-row{transition:background .18s ease,transform .18s ease}.button:active{transform:scale(.98)}}
+
+
+/* Acabado redondeado integral — botones, controles, tarjetas y navegación */
+:root{--radius:30px}
+.button,.button-primary,.button-secondary,.button-light,.button-quiet,.icon-button,.install-button{
+  border-radius:9999px!important;
+}
+.auth-tabs,.tab,.chat-filter,.filter-chip,.chip,.user-chip{
+  border-radius:9999px!important;
+}
+input,textarea,select,.search-wrap,.password-field{
+  border-radius:22px!important;
+}
+.surface-card,.stat-card,.call-card,.lola-panel,.memory-card,.family-card,.state-card,
+.hero-panel,.auth-card,.chat-layout,.chat-list-panel,.conversation-panel,.dialog,
+.empty-state,.lola-banner,.floating-note,.sidebar-note{
+  border-radius:30px!important;
+}
+.side-nav a,.mobile-nav a{
+  border-radius:24px!important;
+}
+.chat-avatar,.family-avatar,.lola-avatar,.brand-mark,.avatar,.user-avatar{
+  border-radius:50%!important;
+}
+.message,.message.mine{
+  border-radius:22px!important;
+}
+.message:not(.mine){border-bottom-left-radius:22px!important}
+.message.mine{border-bottom-right-radius:22px!important}
+.attach-button,.password-toggle,.tab{
+  border-radius:9999px!important;
+}
+@media(max-width:680px){
+  .chat-layout{border-radius:26px!important;border:1px solid #2a405d!important}
+  .chat-layout.chat-open .conversation-panel{
+    border-radius:26px 26px 0 0!important;
+  }
+  .page-heading .button{width:auto;min-width:0}
+  .mobile-nav{border-radius:26px 26px 0 0!important}
+}
