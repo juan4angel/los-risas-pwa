@@ -27,7 +27,7 @@ export async function listChats(userId) {
        ORDER BY m.created_at DESC
        LIMIT 1
      ) latest ON TRUE
-     WHERE cm.user_id=$1
+     WHERE cm.user_id=$1 AND cm.hidden_at IS NULL
      ORDER BY COALESCE(latest.created_at,c.created_at) DESC`,
     [userId]
   );
