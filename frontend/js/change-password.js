@@ -1,0 +1,3 @@
+import {api,json} from './api.js';
+const form=document.querySelector('#change-password-form'),status=document.querySelector('#change-password-status');
+form.addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));if(d.newPassword!==d.confirmPassword){status.textContent='Las contraseñas nuevas no coinciden.';return;}try{await api('/auth/change-password',json('POST',{currentPassword:d.currentPassword,newPassword:d.newPassword}));status.textContent='Contraseña actualizada. Entrando…';location.replace('/chats.html');}catch(error){status.textContent=error.message;}});
