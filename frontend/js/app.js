@@ -279,6 +279,7 @@ async function setupCalls(){
   });
   document.querySelector('#end-call').addEventListener('click',endCall);
   socket?.on('call:incoming',payload=>{
+    localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));
     const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
     if(window.AndroidBridge?.showNotification){
       window.AndroidBridge.showNotification('Llamada entrante · Los Risas',incomingText,'/llamadas.html');
@@ -316,6 +317,18 @@ async function setupCalls(){
     }catch(error){toast(`Error de conexión: ${error.message}`)}
   });
   socket?.on('call:ended',payload=>{if(activeCall?.id===payload.callId)finishLocalCall('La llamada ha terminado.');});
+  try {
+    const saved=JSON.parse(localStorage.getItem('losrisas_pending_call')||'null');
+    if(saved?.callId){
+      pendingOffer=saved;
+      setText('#call-status',`${saved.fromName||'Un familiar'} te está llamando (${saved.type==='video'?'vídeo':'voz'}).`);
+      const status=document.querySelector('#call-status');
+      let accept=document.querySelector('#accept-call');
+      if(!accept){accept=document.createElement('button');accept.id='accept-call';accept.className='button button-primary';accept.textContent='Aceptar llamada';status.after(accept)}
+      accept.classList.remove('hidden');
+      accept.onclick=()=>acceptIncoming(saved);
+    }
+  } catch {}
 }
 async function refreshCallHistory(){
   try{
@@ -366,6 +379,7 @@ async function acceptIncoming(payload){
     if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw new Error('Las llamadas necesitan un navegador compatible y HTTPS.');
     // Prepara el audio/vídeo antes de aceptar para no perder la oferta del otro móvil.
     window.AndroidBridge?.stopCallToneAndVibrate();
+    localStorage.removeItem('losrisas_pending_call');
     activeCall={id:payload.callId};callTarget=payload.fromUserId;callType=payload.type;pendingAccepted=false;
     await configurePeer(payload.fromUserId);
     const {call}=await api(`/calls/${payload.callId}/accept`,{method:'POST'});
@@ -379,6 +393,7 @@ async function acceptIncoming(payload){
 }
 function finishLocalCall(message){
   window.AndroidBridge?.stopCallToneAndVibrate();
+  localStorage.removeItem('losrisas_pending_call');
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
   document.querySelector('#local-video').srcObject=null;document.querySelector('#remote-video').srcObject=null;document.querySelector('#local-video').classList.remove('video-active');document.querySelector('#remote-video').classList.remove('video-active');
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
