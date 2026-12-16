@@ -93,3 +93,14 @@ input,textarea,select,.search-wrap,.password-field{
   .page-heading .button{width:auto;min-width:0}
   .mobile-nav{border-radius:26px 26px 0 0!important}
 }
+
+/* Administración accesible y controles táctiles */
+.pending-badge{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:.72rem;font-weight:900;line-height:1}
+.registration-toggle{display:flex;align-items:center;gap:10px;padding:10px 15px;border:1px solid #355273;border-radius:999px;background:#14243a;color:#eaf3ff;font-weight:800}
+.registration-toggle input{width:22px;height:22px;accent-color:#24d39a}
+.admin-member{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px;margin:12px 0}
+.admin-member>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.admin-member small{color:#9aacc5;overflow-wrap:anywhere}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.admin-actions .button{min-height:44px}
+@media(max-width:680px){.admin-member{align-items:stretch;flex-direction:column}.admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-actions .button{width:100%;white-space:normal}.registration-toggle{margin-top:12px}.mobile-nav [data-nav=admin]{position:relative}.mobile-nav .pending-badge{position:absolute;top:0;right:5px}}
