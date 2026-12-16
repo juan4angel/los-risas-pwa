@@ -49,10 +49,6 @@ async function setupChats(){
   const search=document.querySelector('#chat-search');
   const contacts=document.querySelector('#contact-results');
   const layout=document.querySelector('.wa-chat-app');
-  const syncChatViewport=()=>{if(window.visualViewport)layout.style.setProperty('--wa-vh',window.visualViewport.height+'px');};
-  syncChatViewport();
-  window.visualViewport?.addEventListener('resize',syncChatViewport);
-  window.addEventListener('orientationchange',syncChatViewport);
   const dialog=document.querySelector('#new-chat-dialog');
   const filterButtons=[...document.querySelectorAll('[data-chat-filter]')];
   let chats=[], users=[], activeFilter='all', activeChat=null, messageCache=new Map(), refreshing=false;
@@ -96,7 +92,7 @@ async function setupChats(){
     const mine=m.sender_id===currentUser.id;
     const time=new Date(m.created_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
     const content=m.attachment_url?'<a class="wa-attachment-link" href="'+escapeHtml(m.attachment_url)+'" target="_blank" rel="noopener">📎 Abrir archivo adjunto</a>':'<div class="wa-message-text">'+escapeHtml(m.body)+'</div>';
-    return '<article class="wa-bubble '+(mine?'mine':'received')+'" data-message-id="'+escapeHtml(m.id)+'">'+(!mine?'<strong class="wa-sender">'+escapeHtml(m.sender_name||'Familiar')+'</strong>':'')+content+'<small class="wa-message-time">'+escapeHtml(time)+(m.edited_at?' · editado':'')+(mine?' <span class="wa-sent-mark" aria-label="Enviado">✓</span>':'')+'</small>'+(mine?'<div class="wa-message-actions"><button type="button" class="edit-message" data-id="'+escapeHtml(m.id)+'" data-body="'+escapeHtml(m.body)+'">Editar</button><button type="button" class="delete-message" data-id="'+escapeHtml(m.id)+'">Borrar</button></div>':'')+'</article>';
+    return '<article class="wa-bubble '+(mine?'mine':'received')+'" data-message-id="'+escapeHtml(m.id)+'">'+(!mine?'<strong class="wa-sender">'+escapeHtml(m.sender_name||'Familiar')+'</strong>':'')+content+'<small class="wa-message-time">'+escapeHtml(time)+(m.edited_at?' · editado':'')+(mine?' <span class="wa-sent-mark" aria-label="Enviado">✓</span>':'')+'</small>'+(mine?'<button type="button" class="wa-message-menu-btn" aria-label="Opciones del mensaje" aria-expanded="false">⋮</button><div class="wa-message-actions"><button type="button" class="edit-message" data-id="'+escapeHtml(m.id)+'" data-body="'+escapeHtml(m.body)+'">Editar</button><button type="button" class="delete-message" data-id="'+escapeHtml(m.id)+'">Eliminar</button></div>':'')+'</article>';
   }
   async function loadMessages({preserveScroll=false}={}){
     if(!activeChat)return;
@@ -120,7 +116,6 @@ async function setupChats(){
     socket?.emit('chat:join',chat.id);
     renderList();
     await loadMessages();
-    document.querySelector('#message-input').focus({preventScroll:true});
   }
   async function startDirectChat(userId){
     try{
