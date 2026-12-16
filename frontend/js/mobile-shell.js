@@ -34,7 +34,7 @@ async function settingsPage(){
  const refreshPermission=()=>{
   if(nativeBridge){
    const granted=window.AndroidBridge.hasNotificationPermission();
-   state.textContent=granted?'Notificaciones Android nativas activas':'Permiso de notificaciones Android pendiente';
+   state.textContent=granted?'Notificaciones nativas activas':'Permiso de notificaciones Android pendiente';
    state.classList.toggle('native-notification-status',granted);
    state.style.color=granted?'#25d366':'#ffb74d';
    btn.textContent=granted?'Permiso Android concedido':'Activar notificaciones Android';
@@ -51,6 +51,7 @@ async function settingsPage(){
   const result=await Notification.requestPermission();refreshPermission();if(result==='granted')toast('Notificaciones activadas')
  };
  window.addEventListener('focus',refreshPermission);
+ window.addEventListener('android-notification-permission-changed',refreshPermission);
  document.addEventListener('visibilitychange',refreshPermission);
  root.querySelector('#settings-logout').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'};
  try{const r=await api('/auth/me');root.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user.role)))}catch{}
@@ -60,7 +61,14 @@ applyTheme();installShell();
 api('/auth/me').then(r=>document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',!['fundador','administrador'].includes(r.user?.role)))).catch(()=>{});
 if(page==='ajustes')settingsPage();
 if(page==='chats'&&window.io){const s=window.io();s.on('message:new',m=>{
- if(!window.AndroidBridge&&localStorage.getItem('losrisas_sound')!=='off')playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');
- if(!window.AndroidBridge&&localStorage.getItem('losrisas_vibrate')!=='off'&&navigator.vibrate)navigator.vibrate([200,100,200]);
- if(!window.AndroidBridge&&'Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:m.body||'Nuevo mensaje familiar',icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id});
+ const soundOn=localStorage.getItem('losrisas_sound')!=='off',vibrateOn=localStorage.getItem('losrisas_vibrate')!=='off';
+ const message=m.body||'Nuevo mensaje familiar',url='/chats.html';
+ if(window.AndroidBridge){
+  if(document.visibilityState==='hidden')window.AndroidBridge.showNotification('Nuevo mensaje · Los Risas',message,url);
+  else if(soundOn||vibrateOn)window.AndroidBridge.playToneAndVibrate();
+ }else{
+  if(soundOn)playTone(localStorage.getItem('losrisas_tone')||'Clásico Pop');
+  if(vibrateOn&&navigator.vibrate)navigator.vibrate([200,100,200]);
+  if('Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden')new Notification('Los Risas',{body:message,icon:'/assets/icons/icon-192.png',tag:'lr-'+m.chat_id});
+ }
 })}
