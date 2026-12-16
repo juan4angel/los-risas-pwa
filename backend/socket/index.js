@@ -19,9 +19,10 @@ export function configureSocket(server) {
       if (!token) return next(new Error('No autenticado'));
       const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
       const { rows } = await query(
-        'SELECT id,role FROM users WHERE id=$1 AND is_active=true', [payload.sub]
+        'SELECT id,role,is_approved FROM users WHERE id=$1 AND is_active=true', [payload.sub]
       );
       if (!rows[0]) return next(new Error('Cuenta desactivada'));
+      if (rows[0].is_approved !== true) return next(new Error('Cuenta pendiente de aprobación'));
       socket.user = { id: rows[0].id, role: rows[0].role };
       return next();
     } catch {
