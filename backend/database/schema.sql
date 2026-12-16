@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   invitation_id UUID,
   settings JSONB NOT NULL DEFAULT '{"darkMode":false,"reduceMotion":false,"grandmaMode":false}'::jsonb,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_approved BOOLEAN NOT NULL DEFAULT TRUE,
   last_seen_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -117,6 +118,7 @@ CREATE TABLE IF NOT EXISTS files (
 
 -- Actualiza instalaciones anteriores sin borrar archivos ni contenido.
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_approved BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE public.chat_members ADD COLUMN IF NOT EXISTS last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.invitations ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
 ALTER TABLE files ADD COLUMN IF NOT EXISTS chat_id UUID REFERENCES chats(id) ON DELETE CASCADE;
