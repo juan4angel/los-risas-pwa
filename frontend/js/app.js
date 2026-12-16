@@ -310,7 +310,7 @@ async function setupAdmin(){
           await refreshRequests();
         }catch(error){toast(error.message)}
       });
-      window.addEventListener('losrisas-pin-request',refreshRequests);
+      safeOn(window,'losrisas-pin-request',refreshRequests);
       await refreshRequests();
       safeOn(usersRoot,'click',async event=>{
         const button=event.target.closest('[data-reset-pin-user]');
@@ -464,7 +464,7 @@ async function endCall(){
   finishLocalCall('Llamada finalizada.');
 }
 safeOn(document.querySelector('#logout-btn'),'click',async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/login.html'});
-document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+document.querySelectorAll('[data-close-dialog]').forEach(b=>safeOn(b,'click',()=>b.closest('dialog')?.close()));
 let deferredInstallPrompt=null;
 const installButton=document.querySelector('#install-app');
 const installedMode=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
