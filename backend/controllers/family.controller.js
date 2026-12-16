@@ -3,7 +3,7 @@ export async function getFamily(req,res,next) {
   try {
     const {rows}=await query(
       `SELECT id,username,display_name,role,avatar_url,phone,last_seen_at,created_at
-       FROM users WHERE is_active=true ORDER BY display_name`);
+       FROM users WHERE is_active=true AND is_approved=true ORDER BY display_name`);
     res.json({members:rows});
   }catch(e){next(e);}
 }
