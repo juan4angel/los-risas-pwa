@@ -38,8 +38,10 @@ class MainActivity : Activity() {
     private val fileChooserRequestCode = 72
     private val notificationPermissionRequestCode = 73
     private val channelId = "los_risas_messages"
+    private val callChannelId = "los_risas_calls"
     private val notificationIds = AtomicInteger(1000)
     private var testRingtone: Ringtone? = null
+    private var callRingtone: Ringtone? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,7 +146,20 @@ class MainActivity : Activity() {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build())
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val callSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            val callChannel = NotificationChannel(callChannelId, "Llamadas entrantes", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Avisos de llamadas de voz y videollamadas de Los Risas"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
+                setSound(callSound, AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+            }
+            getSystemService(NotificationManager::class.java).apply {
+                createNotificationChannel(channel)
+                createNotificationChannel(callChannel)
+            }
         }
     }
 
@@ -197,19 +212,55 @@ class MainActivity : Activity() {
                     intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                val notification = NotificationCompat.Builder(this@MainActivity, channelId)
+                val isCall = title?.contains("llamada", ignoreCase = true) == true
+                val notification = NotificationCompat.Builder(this@MainActivity, if (isCall) callChannelId else channelId)
                     .setSmallIcon(android.R.drawable.ic_dialog_email)
                     .setContentTitle(title?.take(80)?.ifBlank { "Los Risas" } ?: "Los Risas")
                     .setContentText(body?.take(180) ?: "Tienes una novedad familiar")
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body?.take(500) ?: "Tienes una novedad familiar"))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                    .setAutoCancel(true)
+                    .setCategory(if (isCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_MESSAGE)
+                    .setAutoCancel(!isCall)
+                    .setOngoing(isCall)
                     .setContentIntent(pending)
+                    .apply { if (isCall) setFullScreenIntent(pending, true) }
                     .build()
                 try {
                     NotificationManagerCompat.from(this@MainActivity).notify(notificationIds.incrementAndGet(), notification)
                 } catch (_: SecurityException) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun startCallToneAndVibrate() {
+            runOnUiThread {
+                try {
+                    if (callRingtone?.isPlaying != true) {
+                        callRingtone = RingtoneManager.getRingtone(
+                            this@MainActivity,
+                            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                        )
+                        if (Build.VERSION.SDK_INT >= 28) callRingtone?.isLooping = true
+                        callRingtone?.play()
+                    }
+                } catch (_: Exception) { }
+                try {
+                    val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                    if (vibrator.hasVibrator()) {
+                        val pattern = longArrayOf(0, 500, 250, 500, 250, 500)
+                        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
+                        else @Suppress("DEPRECATION") vibrator.vibrate(pattern, 0)
+                    }
+                } catch (_: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun stopCallToneAndVibrate() {
+            runOnUiThread {
+                try { callRingtone?.stop() } catch (_: Exception) { }
+                callRingtone = null
+                try { (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel() } catch (_: Exception) { }
             }
         }
 
@@ -282,6 +333,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         testRingtone?.stop()
+        callRingtone?.stop()
+        try { (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel() } catch (_: Exception) { }
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
         pendingRequest?.deny()
