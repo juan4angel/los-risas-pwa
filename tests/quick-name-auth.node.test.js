@@ -15,10 +15,10 @@ test('individual family sign-in validates four digits and uses bcrypt PIN hashes
   assert.ok(env.includes('familyInviteCode: String(process.env.FAMILY_INVITE_CODE ||'));
 });
 
-test('quick sign-in creates familiar accounts but never changes an existing account role', () => {
+test('quick sign-in: first account is founder, others familiar or invited role, never changes an existing account role', () => {
   const controller = read('../backend/controllers/auth.controller.js');
   assert.ok(controller.includes('WHERE lower(trim(display_name))=lower($1)'));
-  assert.ok(controller.includes("VALUES($1,$2,$3,$4,'familiar')"));
+  assert.ok(controller.includes("total===0?'fundador':invitation?.role||'familiar'"));
   assert.ok(controller.includes('crypto.randomBytes(32)'));
   assert.ok(controller.includes('publicUser(user)'));
   assert.ok(controller.includes('signAccessToken(user),sessionCookieOptions'));

@@ -147,16 +147,27 @@ export async function quickNameLogin(req,res,next) {
       const matches=await bcrypt.compare(pin,user.pin_hash);
       if(!matches){await client.query('ROLLBACK');return res.status(401).json({error:'El PIN personal no es correcto. Puedes solicitar acceso al administrador.'});}
     } else {
-      if(!env.familyInviteCode){await client.query('ROLLBACK');return res.status(503).json({error:'El registro familiar aún no está configurado. Pide al Fundador que active el código de invitación.'});}
-      if(!inviteCode||!safeEqualHex(sha256(inviteCode.toUpperCase()),sha256(env.familyInviteCode.toUpperCase()))){
-        await client.query('ROLLBACK');return res.status(403).json({error:'Nombre nuevo: introduce el código de invitación familiar correcto.'});
+      // Vale el código familiar general o una invitación personal sin usar.
+      const code=inviteCode.toUpperCase();
+      const {rows:invitations}=await client.query(
+        'SELECT * FROM invitations WHERE code_hash=$1 AND used_at IS NULL AND expires_at>NOW() FOR UPDATE',
+        [sha256(code)]
+      );
+      const invitation=invitations[0];
+      const isFamilyCode=Boolean(env.familyInviteCode&&code)&&safeEqualHex(sha256(code),sha256(env.familyInviteCode.toUpperCase()));
+      if(!invitation&&!isFamilyCode){
+        await client.query('ROLLBACK');return res.status(403).json({error:'Nombre nuevo: introduce un código de invitación válido.'});
       }
+      // La primera cuenta de una familia es la del Fundador.
+      const {rows:[{total}]}=await client.query('SELECT COUNT(*)::int AS total FROM users');
+      const role=total===0?'fundador':invitation?.role||'familiar';
       const passwordHash=await bcrypt.hash(crypto.randomBytes(32).toString('hex'),12);
       const pinHash=await bcrypt.hash(pin,12);
       const created=await client.query(
-        "INSERT INTO users(username,display_name,password_hash,pin_hash,role) VALUES($1,$2,$3,$4,'familiar') RETURNING *",
-        [makeFamilyUsername(displayName),displayName,passwordHash,pinHash]
+        'INSERT INTO users(username,display_name,password_hash,pin_hash,role,invitation_id,phone) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+        [makeFamilyUsername(displayName),displayName,passwordHash,pinHash,role,invitation?.id||null,invitation?.phone||null]
       );
+      if(invitation)await client.query('UPDATE invitations SET used_at=NOW(),used_by=$1 WHERE id=$2',[created.rows[0].id,invitation.id]);
       user=created.rows[0];
     }
     await client.query('UPDATE users SET last_seen_at=NOW() WHERE id=$1',[user.id]);

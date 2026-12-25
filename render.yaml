@@ -16,17 +16,19 @@ services:
       - key: APP_NAME
         value: Los Risas
       - key: APP_URL
-        value: https://los-risas-familia.onrender.com
+        value: https://los-risas-familia-2xzf.onrender.com
       - key: FRONTEND_URL
-        value: https://los-risas-familia.onrender.com
+        value: https://los-risas-familia-2xzf.onrender.com
       - key: CORS_ORIGINS
-        value: https://los-risas-familia.onrender.com
+        value: https://los-risas-familia-2xzf.onrender.com
       - key: COOKIE_SECURE
         value: true
       - key: COOKIE_SAME_SITE
         value: lax
       - key: DB_SSL
         value: true
+      - key: FAMILY_INVITE_CODE
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
