@@ -328,67 +328,20 @@ async function setupAdmin(){
 }
 let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null;
 async function setupCalls(){
-  const target=document.querySelector('#call-target');
-  const {users}=await api('/users');
-  if(target)target.innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>`<option value="${u.id}">${escapeHtml(u.display_name)}</option>`).join('');
-  await refreshCallHistory();
-  safeOn(document.querySelector('#call-form'),'click',e=>{if(e.target.matches('[data-call-type]'))document.querySelector('#call-form').dataset.type=e.target.dataset.callType});
-  safeOn(document.querySelector('#call-form'),'submit',async e=>{
-    e.preventDefault();const type=e.currentTarget.dataset.type||'voice';const user=target.value;if(!user)return;
-    try{await startCall(user,type)}catch(err){setText('#call-status',err.message);toast(err.message)}
-  });
-  safeOn(document.querySelector('#end-call'),'click',endCall);
-  socket?.on('call:incoming',payload=>{
-    localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));
-    const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
-    if(window.AndroidBridge?.showNotification){
-      window.AndroidBridge.showNotification('Llamada entrante · Los Risas',incomingText,'/llamadas.html');
-      window.AndroidBridge.startCallToneAndVibrate();
-    }
-    pendingOffer=payload;
-    setText('#call-status',`${payload.fromName||'Un familiar'} te está llamando (${payload.type==='video'?'vídeo':'voz'}).`);
-    const status=document.querySelector('#call-status');
-    let accept=document.querySelector('#accept-call');
-    if(!accept){accept=document.createElement('button');accept.id='accept-call';accept.className='button button-primary';accept.textContent='Aceptar llamada';status.after(accept)}
-    accept.classList.remove('hidden');
-    accept.onclick=()=>acceptIncoming(payload);
-  });
-  socket?.on('call:accepted',async payload=>{
-    window.AndroidBridge?.stopCallToneAndVibrate();
-    if(!activeCall||payload.callId!==activeCall.id){pendingAcceptedCallId=payload.callId;return;}
-    if(!peer){pendingAccepted=true;return;}
-    await sendCallOffer();
-  });
-  socket?.on('call:signal',async payload=>{
-    if(!activeCall||payload.callId!==activeCall.id)return;
-    try{
-      if(payload.signal.description){
-        await peer.setRemoteDescription(payload.signal.description);
-        if(payload.signal.description.type==='offer'){
-          const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
-          socket.emit('call:signal',{callId:activeCall.id,targetUserId:payload.fromUserId,signal:{description:peer.localDescription}});
-        }
-        for(const candidate of iceQueue)await peer.addIceCandidate(candidate);
-        iceQueue=[];
-      }else if(payload.signal.candidate){
-        const candidate=new RTCIceCandidate(payload.signal.candidate);
-        if(peer.remoteDescription)await peer.addIceCandidate(candidate);else iceQueue.push(candidate);
-      }
-    }catch(error){toast(`Error de conexión: ${error.message}`)}
-  });
-  socket?.on('call:ended',payload=>{if(activeCall?.id===payload.callId)finishLocalCall('La llamada ha terminado.');});
-  try {
-    const saved=JSON.parse(localStorage.getItem('losrisas_pending_call')||'null');
-    if(saved?.callId){
-      pendingOffer=saved;
-      setText('#call-status',`${saved.fromName||'Un familiar'} te está llamando (${saved.type==='video'?'vídeo':'voz'}).`);
-      const status=document.querySelector('#call-status');
-      let accept=document.querySelector('#accept-call');
-      if(!accept){accept=document.createElement('button');accept.id='accept-call';accept.className='button button-primary';accept.textContent='Aceptar llamada';status.after(accept)}
-      accept.classList.remove('hidden');
-      accept.onclick=()=>acceptIncoming(saved);
-    }
-  } catch {}
+ const target=document.querySelector('#call-target'),grid=document.querySelector('#call-contacts');
+ const {users=[]}=await api('/users');const family=users.filter(u=>u.id!==currentUser.id);
+ if(target)target.innerHTML=family.map(u=>'<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.display_name)+'</option>').join('');
+ if(grid)grid.innerHTML=family.length?family.map(u=>{const name=escapeHtml(u.display_name||'Familiar'),initials=String(u.display_name||'F').trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(),avatar=u.avatar_url?'<img src="'+escapeHtml(u.avatar_url)+'" alt="">':'<span>'+escapeHtml(initials)+'</span>';return '<article class="lo-contact-card"><div class="lo-contact-avatar">'+avatar+'</div><h3>'+name+'</h3><p>Tu familia</p><div class="lo-contact-actions"><button type="button" data-family-call="'+escapeHtml(u.id)+'" data-type="voice">📞 Llamar</button><button type="button" data-family-call="'+escapeHtml(u.id)+'" data-type="video">📹 Vídeo</button></div></article>'}).join(''):'<p class="muted">Todavía no hay otros perfiles familiares registrados.</p>';
+ safeOn(grid,'click',async e=>{const b=e.target.closest('[data-family-call]');if(!b)return;grid.querySelectorAll('button').forEach(x=>x.disabled=true);try{await startCall(b.dataset.familyCall,b.dataset.type)}catch(err){setText('#call-status',err.message);toast(err.message)}finally{grid.querySelectorAll('button').forEach(x=>x.disabled=false)}});
+ await refreshCallHistory();
+ safeOn(document.querySelector('#call-form'),'click',e=>{if(e.target.matches('[data-call-type]'))document.querySelector('#call-form').dataset.type=e.target.dataset.callType});
+ safeOn(document.querySelector('#call-form'),'submit',async e=>{e.preventDefault();const type=e.currentTarget.dataset.type||'voice',user=target?.value;if(!user)return;try{await startCall(user,type)}catch(err){setText('#call-status',err.message);toast(err.message)}});
+ safeOn(document.querySelector('#end-call'),'click',endCall);
+ socket?.on('call:incoming',payload=>{localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';if(window.AndroidBridge?.showNotification){window.AndroidBridge.showNotification('Llamada entrante · Los Risas',incomingText,'/llamadas.html');window.AndroidBridge.startCallToneAndVibrate()}pendingOffer=payload;setText('#call-status',(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').');const status=document.querySelector('#call-status');let accept=document.querySelector('#accept-call');if(!accept){accept=document.createElement('button');accept.id='accept-call';accept.className='button button-primary';accept.textContent='Aceptar llamada';status.after(accept)}accept.classList.remove('hidden');accept.onclick=()=>acceptIncoming(payload)});
+ socket?.on('call:accepted',async payload=>{window.AndroidBridge?.stopCallToneAndVibrate();if(!activeCall||payload.callId!==activeCall.id){pendingAcceptedCallId=payload.callId;return}if(!peer){pendingAccepted=true;return}await sendCallOffer()});
+ socket?.on('call:signal',async payload=>{if(!activeCall||payload.callId!==activeCall.id)return;try{if(payload.signal.description){await peer.setRemoteDescription(payload.signal.description);if(payload.signal.description.type==='offer'){const answer=await peer.createAnswer();await peer.setLocalDescription(answer);socket.emit('call:signal',{callId:activeCall.id,targetUserId:payload.fromUserId,signal:{description:peer.localDescription}})}for(const candidate of iceQueue)await peer.addIceCandidate(candidate);iceQueue=[]}else if(payload.signal.candidate){const candidate=new RTCIceCandidate(payload.signal.candidate);if(peer.remoteDescription)await peer.addIceCandidate(candidate);else iceQueue.push(candidate)}}catch(error){toast('Error de conexión: '+error.message)}});
+ socket?.on('call:ended',payload=>{if(activeCall?.id===payload.callId)finishLocalCall('La llamada ha terminado.')});
+ try{const saved=JSON.parse(localStorage.getItem('losrisas_pending_call')||'null');if(saved?.callId){pendingOffer=saved;setText('#call-status',(saved.fromName||'Un familiar')+' te está llamando ('+(saved.type==='video'?'vídeo':'voz')+').');const status=document.querySelector('#call-status');let accept=document.querySelector('#accept-call');if(!accept){accept=document.createElement('button');accept.id='accept-call';accept.className='button button-primary';accept.textContent='Aceptar llamada';status.after(accept)}accept.classList.remove('hidden');accept.onclick=()=>acceptIncoming(saved)}}catch{}
 }
 async function refreshCallHistory(){
   try{
