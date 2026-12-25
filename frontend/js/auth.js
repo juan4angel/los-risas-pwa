@@ -6,6 +6,9 @@ const recoveryPanel=document.querySelector('#pin-recovery-panel');
 const recoveryStatus=document.querySelector('#pin-recovery-status');
 const newPinForm=document.querySelector('#new-pin-form');
 let recovery=null,pollTimer=null;
+const selectedName=new URLSearchParams(location.search).get('name');
+const nameInput=form?.elements.namedItem('name');
+if(nameInput&&selectedName&&!nameInput.value)nameInput.value=selectedName;
 
 form?.addEventListener('submit',async event=>{
   event.preventDefault();
