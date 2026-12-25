@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lo risa 3.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0b7a55">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Lo risa 3.0 — App familiar de llamadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#e9f1ed; --surface:#ffffff; --surface2:#dcebe3; --ink:#10211a; --muted:#4c6258;
+    --accent:#0b7a55; --accent-ink:#ffffff; --blue:#175da8; --danger:#c93a22; --amber:#9a6200;
+    --line:#c4d6cc; --shadow:0 10px 30px rgba(16,55,40,.13); --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0c1411; --surface:#16221c; --surface2:#1e2f27; --ink:#eef6f1; --muted:#a9bfb3;
+      --accent:#2fbf8f; --accent-ink:#06231a; --blue:#6db1f2; --danger:#ff7a5c; --amber:#f2c14e;
+      --line:#2b4036; --shadow:0 10px 30px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:18px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:clamp(1.9rem,6vw,2.7rem);line-height:1.08;margin:8px 0 10px;letter-spacing:-.01em}
+  h2{font-size:1.45rem;margin:0 0 12px}
+  h3{font-size:1.15rem;margin:0}
+  p{margin:0 0 12px}
+  .lede{font-size:1.12rem;color:var(--muted);max-width:34em}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin:18px 0}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+    border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;margin-right:10px;vertical-align:-8px}
+  .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+  .role-btn{min-height:64px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:16px;font:inherit;font-weight:700;font-size:1.1rem;cursor:pointer;padding:10px}
+  .role-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--surface2);
+    box-shadow:inset 0 0 0 2px var(--accent)}
+  label{display:block;font-weight:700;margin:16px 0 6px}
+  input[type="text"]{width:100%;min-height:58px;border:2px solid var(--line);border-radius:14px;
+    background:var(--surface);color:var(--ink);font:inherit;font-size:1.15rem;padding:10px 14px}
+  input[type="text"]:focus{outline:3px solid var(--accent);outline-offset:2px}
+  .hint{color:var(--muted);font-size:.98rem}
+  .big-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;
+    border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);
+    font:inherit;font-weight:700;font-size:1.2rem;cursor:pointer;padding:14px 18px;margin-top:16px}
+  .big-btn:disabled{opacity:.55;cursor:wait}
+  .ghost-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;
+    border:2px solid var(--line);border-radius:16px;background:transparent;color:var(--ink);
+    font:inherit;font-weight:700;cursor:pointer;padding:12px 16px;margin-top:10px}
+  .status{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);
+    border-radius:16px;padding:14px 16px;margin:14px 0}
+  .dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:var(--amber);margin-top:6px}
+  .dot.on{background:var(--accent)}
+  .dot.off{background:var(--danger)}
+  .contacts{display:grid;gap:14px}
+  @media (min-width:640px){.contacts{grid-template-columns:1fr 1fr}}
+  .contact{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px}
+  .contact-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .avatar{position:relative;overflow:hidden;flex:0 0 auto;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;background:var(--accent);color:var(--accent-ink);font-size:1.6rem;font-weight:700}
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .role-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .role-photo{width:76px;height:76px;border-radius:50%;object-fit:cover;display:block}
+  .contact .where{color:var(--muted);margin:0;font-size:.98rem}
+  .presence{font-weight:700;font-size:.95rem;margin:4px 0 0}
+  .presence.on{color:var(--accent)} .presence.off{color:var(--muted)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .act{min-height:60px;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:1.02rem;
+    cursor:pointer;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .act svg{width:26px;height:26px}
+  .act-voice{background:var(--accent);color:var(--accent-ink)}
+  .act-video{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme: dark){.act-video{color:#08182b}}
+  .act-photo{grid-column:1/-1;background:var(--surface2);color:var(--ink);flex-direction:row;min-height:54px}
+  .act:disabled{opacity:.5;cursor:not-allowed}
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .photo{margin:0}
+  .photo img{width:100%;height:140px;object-fit:cover;border-radius:14px;display:block;border:1px solid var(--line)}
+  .photo figcaption{font-size:.9rem;color:var(--muted);margin-top:5px}
+  .photo a{display:inline-flex;align-items:center;min-height:36px;font-weight:700;color:var(--accent)}
+  .empty{color:var(--muted)}
+  ol.steps{margin:0;padding-left:1.3em}
+  ol.steps li{margin:0 0 10px}
+  .toast{position:fixed;left:16px;right:16px;bottom:calc(115px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    max-width:640px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;
+    padding:16px 18px;font-weight:700;box-shadow:var(--shadow);z-index:60;display:none}
+  .toast.show{display:block}
+  /* Pantalla de llamada */
+  .overlay{position:fixed;inset:0;background:#0a1511;color:#eef6f1;z-index:50;display:none;
+    flex-direction:column;padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .overlay.show{display:flex}
+  .overlay .who{text-align:center;margin:10px 0 4px}
+  .overlay .who .name{font-size:2rem;font-weight:700;line-height:1.15}
+  .overlay .who .state{color:#a9bfb3;font-size:1.1rem}
+  .video-wrap{position:relative;flex:1;min-height:220px;border-radius:20px;overflow:hidden;background:#12241c;margin:14px 0}
+  .video-wrap video.remote{width:100%;height:100%;object-fit:cover;display:block}
+  #remoteAudio{position:absolute;width:1px;height:1px;opacity:.001;pointer-events:none}
+  .video-wrap video.local{position:absolute;right:12px;bottom:12px;width:112px;height:150px;object-fit:cover;
+    border-radius:14px;border:2px solid rgba(255,255,255,.6);background:#000}
+  .voice-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .voice-face .avatar{width:130px;height:130px;font-size:3.4rem}
+  .call-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px;width:100%;margin:0 auto}
+  .ctl{min-height:66px;border:0;border-radius:16px;background:#1e332a;color:#eef6f1;font:inherit;
+    font-weight:700;font-size:.92rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px}
+  .ctl svg{width:26px;height:26px}
+  .ctl[aria-pressed="true"]{background:#eef6f1;color:#0a1511}
+  .ctl.hangup{background:var(--danger);color:#fff}
+  .incoming-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;width:100%;margin:0 auto}
+  .answer{min-height:76px;border:0;border-radius:18px;background:#1fae7d;color:#04231a;font:inherit;
+    font-weight:700;font-size:1.2rem;cursor:pointer}
+  .reject{min-height:76px;border:0;border-radius:18px;background:#c93a22;color:#fff;font:inherit;
+    font-weight:700;font-size:1.2rem;cursor:pointer}
+  .preview{width:100%;max-height:300px;object-fit:cover;border-radius:16px;background:#12241c;display:none;margin-top:12px}
+  .preview.show{display:block}
+  .alert-note{background:var(--surface2);border-radius:16px;padding:14px 16px;margin-top:18px}
+  .alert-note p{margin:0 0 6px}
+  .alert-note .hint{margin:0}
+  #incomingOverlay.show{animation:incomingPulse 1.1s ease-in-out infinite alternate}
+  #incomingAvatar{animation:avatarPulse .55s ease-in-out infinite alternate}
+  @keyframes incomingPulse{from{background:#0a1511}to{background:#0d3d2a}}
+  @keyframes avatarPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+  .perm-box{border:3px solid var(--accent);border-radius:var(--radius);padding:18px;margin:18px 0;background:var(--surface2)}
+  .perm-box h3{font-size:1.35rem;margin:0 0 8px}
+  .perm-status{font-size:1.15rem;font-weight:700;margin:10px 0}
+  .perm-help{font-size:1.1rem;margin-top:12px}
+  .perm-help li{margin:10px 0}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:1.1rem;margin-right:10px;vertical-align:middle}
+  .pincha{font-size:1.3rem;line-height:1.5;margin:0 0 8px;padding-left:1.4em}
+  .pincha li{margin:8px 0}
+  .paso{font-size:1.3rem;font-weight:700;margin:22px 0 10px}
+  .role-btn{font-size:1.2rem;padding:18px 10px}
+  .big-btn{font-size:1.35rem;padding:20px 14px}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Lo risa 3.0</h1>
+  <p class="hint">Versión 3.7 · clave de la familia</p>
+  <p class="lede">Para llamar a la familia. Solo 3 pasos:</p>
+
+  <section class="card" id="setupCard" aria-labelledby="setupTitle">
+    <h2 id="setupTitle" hidden>Entra en 3 pasos</h2>
+    <ol class="pincha">
+      <li><strong>Pincha tu nombre</strong> 👇</li>
+      <li><strong>Pincha el botón verde</strong> y luego <strong>«Permitir»</strong> 👇</li>
+      <li><strong>Pincha «Entrar»</strong> 👇</li>
+    </ol>
+
+    <p class="paso"><span class="step-num">1</span> Pincha tu nombre:</p>
+    <div class="roles" id="roles" role="group" aria-label="Elige quién eres">
+      <button type="button" class="role-btn" data-role="abuela-margarita" data-name="Abuela Margarita" aria-pressed="false"><img class="role-photo" src="avatar-margarita.jpg" alt="Abuela Margarita" onerror="this.remove()"><span>Abuela Margarita</span></button>
+      <button type="button" class="role-btn" data-role="primo-victor" data-name="Primo Víctor" aria-pressed="false"><img class="role-photo" src="avatar-victor.jpg" alt="Primo Víctor" onerror="this.remove()"><span>Primo Víctor</span></button>
+      <button type="button" class="role-btn" data-role="prima-cayetana" data-name="Prima Cayetana" aria-pressed="false"><img class="role-photo" src="avatar-cayetana.jpg" alt="Prima Cayetana" onerror="this.remove()"><span>Prima Cayetana</span></button>
+      <button type="button" class="role-btn" data-role="prima-jimena" data-name="Prima Jimena" aria-pressed="false"><img class="role-photo" src="avatar-jimena.jpg" alt="Prima Jimena" onerror="this.remove()"><span>Prima Jimena</span></button>
+      <button type="button" class="role-btn" data-role="tito-juan-angel" data-name="Tito Juan Ángel" aria-pressed="false"><img class="role-photo" src="avatar-juan.jpg" alt="Tito Juan Ángel" onerror="this.remove()"><span>Tito Juan Ángel</span></button>
+    </div>
+
+    <p class="paso"><span class="step-num">2</span> Pincha aquí:</p>
+    <button type="button" class="big-btn" id="permBtn">📷🎤 Permitir cámara y micrófono</button>
+    <p class="perm-status" id="permStatus">Cuando el móvil pregunte, pincha «Permitir».</p>
+    <video class="preview" id="preview" autoplay muted playsinline aria-label="Vista previa de tu cámara"></video>
+    <p class="hint" id="testHint" hidden>✅ Si te ves aquí, ya está. Ahora pincha «Entrar» 👇</p>
+    <div class="perm-help" id="permHelp" hidden>
+      <p><strong>Si no te deja, pincha el candado 🔒 de arriba, luego «Permisos», y en Cámara y Micrófono pincha «Permitir».</strong></p>
+      <p>Si no sale el candado, esta pantalla no vale: ábrela en Chrome. O pide ayuda a Juan Ángel, es un minuto.</p>
+    </div>
+
+    <p class="paso"><span class="step-num">3</span> Pincha aquí:</p>
+    <button type="button" class="big-btn" id="connectBtn">Entrar y conectarme</button>
+    <p class="hint" style="margin-top:10px">Deja esta pantalla abierta y el volumen subido. Así te pueden llamar.</p>
+    <div class="perm-box" id="installBox">
+      <h3>📱 Ponla en tu pantalla de inicio</h3>
+      <p>Así la abres como una app, con su icono <strong>«Lo risa 3.0»</strong>, sin buscar el enlace.</p>
+      <button type="button" class="big-btn" id="installBtn" hidden>Instalar en mi pantalla</button>
+      <p class="perm-status" id="installWhere"></p>
+      <ol class="pincha" id="installStepsChrome" style="font-size:1.15rem">
+        <li>Abre este enlace en <strong>Chrome</strong> (el navegador de colores). Dentro de WhatsApp o de otra app <strong>no se puede instalar</strong>.</li>
+        <li>Pincha los <strong>tres puntos ⋮</strong> de arriba a la derecha.</li>
+        <li>Pincha <strong>«Añadir a pantalla de inicio»</strong> o <strong>«Instalar aplicación»</strong>, y luego <strong>«Instalar»</strong>.</li>
+      </ol>
+      <ol class="pincha" id="installStepsIOS" style="font-size:1.15rem" hidden>
+        <li>Abre este enlace en <strong>Safari</strong> (la brújula azul). Dentro de WhatsApp no se instala.</li>
+        <li>Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba, en la barra de abajo).</li>
+        <li>Baja y toca <strong>«Añadir a pantalla de inicio»</strong>, y luego <strong>«Añadir»</strong> arriba a la derecha.</li>
+      </ol>
+      <button type="button" class="ghost-btn" id="openChromeBtn">Abrir en Chrome</button>
+      <button type="button" class="ghost-btn" id="copyLinkBtn">Copiar el enlace</button>
+      <p class="hint" id="installHint">Si ya la instalaste, busca el icono verde «Lo risa 3.0» en tu pantalla de inicio.</p>
+    </div>
+    <button type="button" class="ghost-btn" id="alertTestBtn">Probar cómo suena cuando te llaman</button>
+    <p class="hint" id="alertStatus" hidden></p>
+  </section>
+
+  <section id="homeSection" hidden aria-labelledby="homeTitle">
+    <div class="status" role="status">
+      <span class="dot" id="statusDot"></span>
+      <div>
+        <strong id="statusText">Conectando…</strong>
+        <div class="hint" id="statusHint">Deja esta pantalla abierta para poder recibir llamadas.</div>
+      </div>
+    </div>
+
+    <h2 id="homeTitle">¿A quién quieres llamar?</h2>
+    <p class="hint">La otra persona tiene que tener esta misma app abierta. Toca «Comprobar» para ver quién está conectado ahora.</p>
+    <button type="button" class="ghost-btn" id="alertTestBtn2">Probar aviso: sonido y vibración</button>
+    <button type="button" class="ghost-btn" id="checkBtn" style="margin-bottom:16px">Comprobar quién está conectado</button>
+    <div class="contacts" id="contacts"></div>
+
+    <section class="card" aria-labelledby="photosTitle">
+      <h2 id="photosTitle">Fotos recibidas y enviadas</h2>
+      <div class="photos" id="photos"></div>
+      <p class="empty" id="photosEmpty">Todavía no hay fotos. Toca «Enviar una foto» en la tarjeta de un familiar para mandarle una.</p>
+    </section>
+
+    <button type="button" class="ghost-btn" id="leaveBtn">Salir (desconectarme)</button>
+  </section>
+
+  <section class="card" aria-labelledby="howTitle">
+    <h2 id="howTitle">Para llamar</h2>
+    <p>Pincha <strong>«Llamada»</strong> o <strong>«Vídeo»</strong> en el nombre de la persona. Para una foto, pincha <strong>«Enviar una foto»</strong>.</p>
+    <p>La otra persona tiene que tener esta pantalla abierta. Si no contesta, llámala por teléfono normal y dile que la abra.</p>
+  </section>
+</main>
+
+<input type="file" id="photoInput" accept="image/*" hidden>
+
+<!-- Llamada entrante -->
+<div class="overlay" id="incomingOverlay" role="alertdialog" aria-labelledby="incomingName" aria-describedby="incomingState">
+  <div class="who" style="margin-top:12vh">
+    <div class="voice-face" style="position:static;margin-bottom:18px"><div class="avatar" id="incomingAvatar">?</div></div>
+    <div class="name" id="incomingName">Alguien</div>
+    <div class="state" id="incomingState">Te está llamando…</div>
+  </div>
+  <div style="flex:1"></div>
+  <div class="incoming-btns">
+    <button type="button" class="reject" id="rejectBtn">No contestar</button>
+    <button type="button" class="answer" id="answerBtn">Contestar</button>
+  </div>
+</div>
+
+<!-- En llamada -->
+<div class="overlay" id="callOverlay" role="dialog" aria-label="Llamada en curso">
+  <div class="who">
+    <div class="name" id="callName">—</div>
+    <div class="state" id="callState">Conectando…</div>
+  </div>
+  <div class="video-wrap">
+    <video class="remote" id="remoteVideo" autoplay playsinline></video>
+    <audio id="remoteAudio" autoplay playsinline></audio>
+    <div class="voice-face" id="voiceFace"><div class="avatar" id="callAvatar">?</div></div>
+    <video class="local" id="localVideo" autoplay muted playsinline hidden></video>
+  </div>
+  <div class="call-controls">
+    <button type="button" class="ctl" id="muteBtn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      Silencio
+    </button>
+    <button type="button" class="ctl" id="camBtn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 10 6-3v10l-6-3"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+      Cámara
+    </button>
+    <button type="button" class="ctl" id="callPhotoBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+      Foto
+    </button>
+    <button type="button" class="ctl hangup" id="hangupBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 13.3a16 16 0 0 1 2.6 0l2.4-2.4a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L18.7 17.5a16 16 0 0 1-13.4 0L3.5 15.7a2 2 0 0 1 0-2.8l2-2a2 2 0 0 1 2.8 0Z" transform="rotate(135 12 12)"/></svg>
+      Colgar
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var PEOPLE = [
+    {role:"abuela-margarita", photo:"avatar-margarita.jpg", name:"Abuela Margarita", where:"La familia"},
+    {role:"primo-victor", photo:"avatar-victor.jpg",     name:"Primo Víctor",     where:"La familia"},
+    {role:"prima-cayetana", photo:"avatar-cayetana.jpg",   name:"Prima Cayetana",   where:"La familia"},
+    {role:"prima-jimena", photo:"avatar-jimena.jpg",     name:"Prima Jimena",     where:"La familia"},
+    {role:"tito-juan-angel", photo:"avatar-juan.jpg",  name:"Tito Juan Ángel",  where:"La familia"}
+  ];
+  var $ = function(id){ return document.getElementById(id); };
+  var myRole = null, myName = "";
+  /* Clave de la familia (5 palabras): no va escrita en el código.
+     Solo su huella; los ID de llamada se derivan de la clave, así
+     quien no la tenga no entra ni puede llamar a la familia. */
+  var CLAVE_HUELLA = "c8630aa03ac8e572";
+  var familyKey = "";
+  function huellaClave(s){
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i=0;i<s.length;i++){
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    function hex(n){ return ("00000000" + (n >>> 0).toString(16)).slice(-8); }
+    return hex(h2) + hex(h1);
+  }
+  function normalizaClave(s){
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  }
+  function guardaClave(k){
+    familyKey = k;
+    try{ localStorage.setItem("lo-risa-clave", k); }catch(e){}
+  }
+  (function leeClave(){
+    var m = /[#&]clave=([^&]+)/.exec(location.hash || "");
+    if (m){
+      var k = normalizaClave(decodeURIComponent(m[1]));
+      if (huellaClave(k) === CLAVE_HUELLA) guardaClave(k);
+      try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+    }
+    if (!familyKey){
+      try{
+        var guardada = normalizaClave(localStorage.getItem("lo-risa-clave") || "");
+        if (huellaClave(guardada) === CLAVE_HUELLA) familyKey = guardada;
+      }catch(e){}
+    }
+  })();
+  function pideClave(){
+    if (familyKey) return true;
+    var escrita = window.prompt("Escribe la clave de la familia (5 palabras separadas por guiones):", "");
+    if (escrita === null) return false;
+    var k = normalizaClave(escrita);
+    if (huellaClave(k) !== CLAVE_HUELLA){
+      toast("Esa clave no es. Pide a la familia el enlace privado.");
+      return false;
+    }
+    guardaClave(k);
+    return true;
+  }
+  function familyRoom(){ return "lo-risa-37-" + huellaClave(familyKey); }
+  /* >>> PON AQUÍ TUS DATOS DE METERED (servidor que une las llamadas) <<<
+     TURN_APP: el nombre de tu app (lo de antes de ".metered.live").
+     TURN_API_KEY: la apiKey de una credencial. NUNCA la secretKey. */
+  var TURN_APP = "";
+  var TURN_API_KEY = "";
+  var peer = null, dataConns = {}, currentCall = null, localStream = null;
+  var pendingIncoming = null, callTimer = null, callSeconds = 0, callPeerRole = null;
+  var photoTargetRole = null, previewStream = null, ringCtx = null, ringTimer = null;
+  var vibrateTimer = null, titleTimer = null, wakeLock = null, alertReady = false;
+  var originalTitle = document.title;
+  var isIOSDevice = /iPhone|iPad|iPod/.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var iceRetryTimer = null;
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 3500);
+  }
+  function peerIdFor(role){ return "jgfam-" + familyRoom() + "-" + role; }
+  function initials(name){
+    var parts = String(name || "?").trim().split(/\s+/);
+    return ((parts[0]||"?").charAt(0) + (parts[1] ? parts[1].charAt(0) : "")).toUpperCase();
+  }
+  function avatarInner(person){
+    var html = '<span aria-hidden="true">' + initials(person.name) + '</span>';
+    if (person.photo) html += '<img src="' + person.photo + '" alt="' + person.name + '" onerror="this.remove()">';
+    return html;
+  }
+  function setAvatar(el, person){
+    if (el) el.innerHTML = avatarInner(person);
+  }
+  function personByRole(role){
+    for (var i=0;i<PEOPLE.length;i++) if (PEOPLE[i].role===role) return PEOPLE[i];
+    return {role:role, name:role, where:""};
+  }
+  function roleFromPeerId(id){
+    var prefix = "jgfam-" + familyRoom() + "-";
+    return id && id.indexOf(prefix)===0 ? id.slice(prefix.length) : null;
+  }
+
+  /* ---------- selección de persona ---------- */
+  var roleBtns = document.querySelectorAll(".role-btn");
+  roleBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      roleBtns.forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      myRole = btn.getAttribute("data-role");
+      myName = btn.getAttribute("data-name");
+    });
+  });
+
+  /* ---------- permiso de cámara y micrófono, facilísimo ----------
+     Botón grande en la propia pantalla. El navegador exige que el
+     permiso lo dé la persona tocando «Permitir»: no se puede dar
+     por ella. Una vez dado, el móvil lo recuerda. */
+  var permissionsGranted = false;
+  function setPermStatus(ok, msg){
+    permissionsGranted = !!ok;
+    $("permStatus").textContent = msg;
+    $("permBtn").textContent = ok ? "✅ Cámara y micrófono permitidos" : "📷🎤 Permitir cámara y micrófono";
+    if (ok) $("permHelp").hidden = true;
+  }
+  function checkPermissions(){
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    Promise.all([
+      navigator.permissions.query({name:"camera"}),
+      navigator.permissions.query({name:"microphone"})
+    ]).then(function(res){
+      var cam = res[0].state, mic = res[1].state;
+      if (cam === "granted" && mic === "granted"){
+        setPermStatus(true, "✅ Ya está. Ahora pincha «Entrar» 👇");
+      } else if (cam === "denied" || mic === "denied"){
+        setPermStatus(false, "⚠️ Está bloqueado. Mira lo de abajo 👇");
+        $("permHelp").hidden = false;
+      }
+      res.forEach(function(r){ r.onchange = checkPermissions; });
+    }).catch(function(){ /* algunos navegadores no dejan consultar: se pide al tocar */ });
+  }
+  function requestPermissions(){
+    return new Promise(function(resolve){
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        setPermStatus(false, isIOSDevice ? "⚠️ Aquí no se puede. Ábrela en Safari." : "⚠️ Aquí no se puede. Ábrela en Chrome.");
+        resolve(false); return;
+      }
+      $("permStatus").textContent = "Cuando el móvil pregunte, pincha «Permitir»…";
+      navigator.mediaDevices.getUserMedia({video:true, audio:true}).then(function(stream){
+        if (previewStream) previewStream.getTracks().forEach(function(t){ t.stop(); });
+        previewStream = stream;
+        var v = $("preview"); v.srcObject = stream; v.classList.add("show");
+        $("testHint").hidden = false;
+        setPermStatus(true, "✅ ¡Muy bien! Ahora pincha «Entrar» 👇");
+        resolve(true);
+      }).catch(function(){
+        setPermStatus(false, "⚠️ No se ha dado el permiso. Mira lo de abajo 👇");
+        $("permHelp").hidden = false;
+        $("permBtn").scrollIntoView({behavior:"smooth", block:"center"});
+        resolve(false);
+      });
+    });
+  }
+  $("permBtn").addEventListener("click", function(){ unlockAudio(); requestPermissions(); });
+  checkPermissions();
+
+  /* ---------- aviso sin permiso de notificaciones ----------
+     En el Redmi A5 (y en la app dentro de Muse) el permiso de
+     notificaciones no se puede conceder, así que no se pide nunca.
+     El aviso es en pantalla: tono + vibración + pantalla encendida.
+     Clave: el sonido hay que "desbloquearlo" con un toque del usuario
+     (botón de prueba o «Entrar»); si se crea al llegar la llamada,
+     Android lo deja en silencio. */
+  function unlockAudio(){
+    try{
+      ringCtx = ringCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ringCtx.state === "suspended") ringCtx.resume();
+      var osc = ringCtx.createOscillator(), gain = ringCtx.createGain();
+      gain.gain.value = 0.0001;
+      osc.connect(gain); gain.connect(ringCtx.destination);
+      osc.start(); osc.stop(ringCtx.currentTime + 0.05);
+      alertReady = true;
+      var st = $("alertStatus");
+      if (st) st.textContent = "Aviso activado: cuando te llamen sonará y vibrará en esta pantalla, sin permiso de notificaciones.";
+      return true;
+    }catch(e){ return false; }
+  }
+  function requestWakeLock(){
+    if (!("wakeLock" in navigator) || wakeLock) return;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLock = lock;
+      lock.addEventListener("release", function(){ wakeLock = null; });
+    }).catch(function(){ /* si el móvil no lo permite, la app sigue igual */ });
+  }
+  function releaseWakeLock(){
+    if (wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && peer){
+      requestWakeLock();
+      refreshConnection(); /* al volver de la galería: reconectar y renovar presencia */
+    }
+  });
+  function refreshConnection(){
+    if (!peer || peer.destroyed) return;
+    if (peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+    Object.keys(dataConns).forEach(function(role){
+      var conn = dataConns[role];
+      if (conn && conn.open){
+        try{ conn.send({type:"ping", from:myName}); }
+        catch(e){ if (dataConns[role] === conn) delete dataConns[role]; }
+      }
+    });
+    var role = photoTargetRole || callPeerRole;
+    if (role && peer.open) ensureDataConn(role).catch(function(){});
+  }
+  function waitPeerOpen(timeoutMs){
+    return new Promise(function(resolve, reject){
+      if (!peer || peer.destroyed){ reject(new Error("sin-peer")); return; }
+      if (peer.open){ resolve(); return; }
+      if (peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+      var waited = 0;
+      var iv = setInterval(function(){
+        waited += 200;
+        if (peer && peer.open){ clearInterval(iv); resolve(); }
+        else if (waited >= timeoutMs){ clearInterval(iv); reject(new Error("peer-timeout")); }
+      }, 200);
+    });
+  }
+  document.addEventListener("pointerdown", function(){
+    if (ringCtx && ringCtx.state === "suspended") ringCtx.resume();
+    var rv = $("remoteVideo");
+    if (rv.srcObject && rv.paused){ var p = rv.play(); if (p && p.catch) p.catch(function(){}); }
+  });
+  function testAlert(){
+    if (!unlockAudio()){
+      toast("Este navegador no deja sonar el aviso aquí. Abre la app en Chrome, deja la pantalla abierta y sube el volumen.");
+      return;
+    }
+    startRing();
+    toast("Así sonará y vibrará cuando te llamen. Si no lo oyes, sube el volumen con los botones laterales y quita el modo silencio.");
+    setTimeout(function(){ if (!pendingIncoming) stopRing(); }, 3600);
+  }
+  $("alertTestBtn").addEventListener("click", testAlert);
+  $("alertTestBtn2").addEventListener("click", testAlert);
+  function optionalNotification(name, video){
+    /* Solo si el permiso ya estaba concedido; jamás se pide aquí. */
+    try{
+      if ("Notification" in window && Notification.permission === "granted"){
+        new Notification(name + (video ? " te está haciendo una videollamada" : " te está llamando"),
+          {body:"Abre Lo risa 3.0 y toca «Contestar».", tag:"lo-risa-llamada"});
+      }
+    }catch(e){}
+  }
+
+  /* ---------- conectar ---------- */
+  $("connectBtn").addEventListener("click", function(){
+    unlockAudio(); /* este toque deja el tono listo para sonar luego */
+    if (!myRole){ toast("Primero pincha tu nombre 👆"); window.scrollTo({top:0,behavior:"smooth"}); return; }
+    if (!pideClave()){ toast("Sin la clave de la familia no se puede entrar."); return; }
+    if (!permissionsGranted){
+      /* Un solo toque lo hace todo: pide el permiso y, si lo da, entra. */
+      requestPermissions().then(function(ok){ if (ok) doConnect(); });
+      return;
+    }
+    doConnect();
+  });
+  var connectTries = 0;
+  var connecting = false;
+  var STUN = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ];
+  /* TURN público de reserva: si Metered está vacío o falla, la llamada
+     entre Wi-Fi y datos móviles sigue teniendo servidor intermediario. */
+  var TURN_RESERVA = [
+    { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+  ];
+  function loadIceServers(){
+    if (!TURN_APP || !TURN_API_KEY) return Promise.resolve(null);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 6000);
+    return fetch("https://" + TURN_APP + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(TURN_API_KEY),
+        { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ if (!r.ok) throw new Error("turn " + r.status); return r.json(); })
+      .then(function(list){ clearTimeout(to); return Array.isArray(list) && list.length ? list : null; })
+      .catch(function(){ clearTimeout(to); return null; });
+  }
+  function doConnect(){
+    if (connecting) return;
+    if (peer && !peer.destroyed){ toast("Ya estás conectado."); return; }
+    if (typeof Peer === "undefined"){
+      toast("No se ha podido cargar el servicio de llamadas. Revisa tu conexión a internet y recarga la página."); return;
+    }
+    if (previewStream){
+      previewStream.getTracks().forEach(function(t){ t.stop(); });
+      previewStream = null; $("preview").classList.remove("show"); $("preview").srcObject = null;
+    }
+    var btn = $("connectBtn"); btn.disabled = true; btn.textContent = "Conectando…";
+    connecting = true;
+    loadIceServers().then(function(list){
+      connecting = false;
+      createPeer(btn, STUN.concat(list || [], TURN_RESERVA));
+    });
+  }
+  function createPeer(btn, iceServers){
+    peer = new Peer(peerIdFor(myRole), {
+      debug: 0,
+      host: "0.peerjs.com",
+      port: 443,
+      path: "/",
+      secure: true,
+      config: { iceServers: iceServers, iceCandidatePoolSize: 4 }
+    });
+
+    peer.on("open", function(){
+      connectTries = 0;
+      try{ sessionStorage.setItem("lo-risa-role", myRole); sessionStorage.setItem("lo-risa-name", myName); }catch(e){}
+      btn.disabled = false; btn.textContent = "Entrar y conectarme";
+      $("setupCard").hidden = true;
+      $("homeSection").hidden = false;
+      $("statusDot").className = "dot on";
+      $("statusText").textContent = "Estás conectado como " + myName;
+      $("statusHint").textContent = "Aviso activado sin notificaciones: la pantalla se mantiene encendida y, si te llaman, sonará y vibrará aquí. Deja la app abierta y el volumen subido.";
+      requestWakeLock();
+      renderContacts();
+      toast("Ya estás dentro, " + myName + ". Deja la app abierta para que te puedan llamar.");
+      checkPresence();
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+
+    peer.on("error", function(err){
+      btn.disabled = false; btn.textContent = "Entrar y conectarme";
+      if (pendingIncoming && err.type !== "unavailable-id") return; /* sonando: nada de errores técnicos */
+      if (err.type === "unavailable-id"){
+        /* Al salir y volver a entrar, el servidor tarda unos segundos en
+           soltar tu nombre. En vez de bloquearte, se reintenta solo. */
+        if (peer) { try{ peer.destroy(); }catch(e){} peer = null; }
+        connectTries++;
+        if (connectTries <= 12){
+          btn.disabled = true; btn.textContent = "Entrando… espera unos segundos";
+          toast("Entrando… tu nombre aún estaba ocupado de antes. Espera unos segundos, entra solo.");
+          setTimeout(function(){ if (!peer) doConnect(); }, 3000);
+        } else {
+          connectTries = 0;
+          btn.disabled = false; btn.textContent = "Entrar y conectarme";
+          toast("Ese nombre sigue ocupado en otro móvil o pestaña. Ciérralo allí y vuelve a pinchar «Entrar».");
+        }
+      } else if (err.type === "peer-unavailable"){
+        /* lo gestiona quien llama */
+      } else if (err.type === "network" || err.type === "server-error" || err.type === "socket-error" || err.type === "socket-closed"){
+        $("statusDot").className = "dot off";
+        $("statusText").textContent = "Se ha perdido la conexión";
+        $("statusHint").textContent = "Revisa el Wi-Fi o los datos y vuelve a entrar.";
+        toast("Se ha perdido la conexión. Revisa el Wi-Fi o los datos.");
+      } else {
+        toast("Ha habido un problema de conexión. Inténtalo otra vez.");
+        if (peer && !peer.open){ try{ peer.destroy(); }catch(e){} peer = null; }
+      }
+    });
+
+    peer.on("disconnected", function(){
+      $("statusDot").className = "dot";
+      $("statusText").textContent = "Reconectando…";
+      if (peer && !peer.destroyed) peer.reconnect();
+    });
+
+    peer.on("connection", function(conn){ setupDataConn(conn); });
+    peer.on("call", function(call){ onIncomingCall(call); });
+  }
+
+  window.addEventListener("pagehide", function(){
+    /* Soltar el nombre al salir para poder volver a entrar sin bloqueo */
+    if (peer){ try{ peer.destroy(); }catch(e){} peer = null; }
+  });
+  window.addEventListener("pageshow", function(ev){
+    if (ev.persisted && !peer && myRole && permissionsGranted){
+      toast("Volviendo a entrar…");
+      doConnect();
+    }
+  });
+
+  $("leaveBtn").addEventListener("click", function(){
+    try{ sessionStorage.removeItem("lo-risa-role"); sessionStorage.removeItem("lo-risa-name"); }catch(e){}
+    stopRing(); releaseWakeLock();
+    endCall(false);
+    Object.keys(dataConns).forEach(function(k){ try{ dataConns[k].close(); }catch(e){} });
+    dataConns = {};
+    if (peer){ peer.destroy(); peer = null; }
+    $("statusDot").className = "dot off";
+    $("statusText").textContent = "Desconectado";
+    $("homeSection").hidden = true;
+    $("setupCard").hidden = false;
+    toast("Te has desconectado. Ya no te pueden llamar por aquí hasta que vuelvas a entrar.");
+  });
+
+  /* ---------- contactos ---------- */
+  function renderContacts(){
+    var wrap = $("contacts"); wrap.innerHTML = "";
+    PEOPLE.forEach(function(p){
+      if (p.role === myRole) return;
+      var card = document.createElement("article");
+      card.className = "contact"; card.id = "contact-" + p.role;
+      card.innerHTML =
+        '<div class="contact-head"><div class="avatar">' + avatarInner(p) + '</div>' +
+        '<div><h3>' + p.name + '</h3><p class="where">' + p.where + '</p>' +
+        '<p class="presence" data-presence>Sin comprobar</p></div></div>' +
+        '<div class="actions">' +
+          '<button type="button" class="act act-voice" data-act="voice" aria-label="Llamada de voz a ' + p.name + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>Llamada</button>' +
+          '<button type="button" class="act act-video" data-act="video" aria-label="Videollamada a ' + p.name + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 10 6-3v10l-6-3"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>Vídeo</button>' +
+          '<button type="button" class="act act-photo" data-act="photo" aria-label="Enviar una foto a ' + p.name + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Enviar una foto</button>' +
+        '</div>';
+      var contactName = card.querySelector("h3");
+      if (contactName){
+        contactName.title = "Toca el nombre para enviar un mensaje";
+        contactName.style.cursor = "pointer";
+        contactName.addEventListener("click", function(){ composeMessage(p.role); });
+      }
+      card.querySelectorAll("[data-act]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var act = b.getAttribute("data-act");
+          if (act === "photo"){ photoTargetRole = p.role; $("photoInput").click(); }
+          else startCall(p.role, act === "video");
+        });
+      });
+      wrap.appendChild(card);
+    });
+  }
+  function setPresence(role, on, label){
+    var card = $("contact-" + role); if (!card) return;
+    var el = card.querySelector("[data-presence]");
+    el.textContent = label || (on ? "● Conectado ahora" : "○ No está conectado");
+    el.className = "presence " + (on ? "on" : "off");
+  }
+
+  /* ---------- presencia y datos (fotos) ---------- */
+  function setupDataConn(conn){
+    var role = roleFromPeerId(conn.peer);
+    if (role) dataConns[role] = conn;
+    conn.on("open", function(){ if (role) setPresence(role, true); });
+    conn.on("data", function(data){ onData(role, data); });
+    conn.on("close", function(){
+      if (role && dataConns[role] === conn){ delete dataConns[role]; setPresence(role, false); }
+    });
+    conn.on("error", function(){ if (role) setPresence(role, false); });
+    return conn;
+  }
+  function ensureDataConn(role, forceFresh, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var existing = dataConns[role];
+      if (existing && existing.open && !forceFresh){ resolve(existing); return; }
+      if (existing && forceFresh){
+        if (dataConns[role] === existing) delete dataConns[role];
+        try{ existing.close(); }catch(e){}
+      }
+      if (!peer || peer.destroyed || !peer.open){ reject(new Error("sin-peer")); return; }
+      var conn = peer.connect(peerIdFor(role), {reliable:true, metadata:{from:myName, role:myRole}});
+      setupDataConn(conn);
+      var done = false;
+      var to = setTimeout(function(){
+        if (!done){ done = true; setPresence(role,false); reject(new Error("timeout")); }
+      }, timeoutMs || 6000);
+      conn.on("open", function(){
+        if (!done){ done = true; clearTimeout(to); resolve(conn); }
+      });
+      conn.on("error", function(e){
+        if (!done){ done = true; clearTimeout(to); reject(e); }
+      });
+    });
+  }
+  function checkPresence(){
+    if (!peer) return;
+    PEOPLE.forEach(function(p){
+      if (p.role === myRole) return;
+      setPresence(p.role, false, "Comprobando…");
+      ensureDataConn(p.role).then(function(){ setPresence(p.role, true); })
+        .catch(function(){ setPresence(p.role, false); });
+    });
+  }
+  $("checkBtn").addEventListener("click", checkPresence);
+
+  function onData(role, data){
+    if (!data || typeof data !== "object") return;
+    if (data.type === "hangup"){ onRemoteHangup(data.id); return; }
+    var fromName = data.from || (role ? personByRole(role).name : "Familiar");
+    if (data.type === "photo" && data.dataUrl){
+      addPhoto(data.dataUrl, "De " + fromName + " · " + timeNow());
+      toast(fromName + " te ha enviado una foto. Está abajo, en «Fotos».");
+      if (navigator.vibrate) navigator.vibrate([120,60,120]);
+      return;
+    }
+    if (data.type === "message" && typeof data.text === "string"){
+      var message = data.text.trim().slice(0, 1000);
+      if (!message) return;
+      toast(fromName + " te ha escrito: " + message);
+      if (navigator.vibrate) navigator.vibrate([90,50,90]);
+    }
+  }
+  function sendHangup(role, id){
+    if (!role || !id) return;
+    ensureDataConn(role).then(function(conn){ conn.send({type:"hangup", id:id}); }).catch(function(){});
+  }
+  function onRemoteHangup(id){
+    if (!id) return;
+    if (pendingIncoming && pendingIncoming.connectionId === id){
+      try{ pendingIncoming.close(); }catch(e){}
+      pendingIncoming = null; stopRing();
+      $("incomingOverlay").classList.remove("show");
+      toast("La llamada se ha cortado antes de contestar.");
+    } else if (currentCall && currentCall.connectionId === id){
+      endCall(true, true);
+    }
+  }
+  function composeMessage(role){
+    if (!peer){ toast("Primero entra y conéctate."); return; }
+    var person = personByRole(role);
+    var text = window.prompt("Enviar un mensaje a " + person.name + ":");
+    if (text === null) return;
+    text = String(text).trim();
+    if (!text) return;
+    if (text.length > 1000) text = text.slice(0, 1000);
+    ensureDataConn(role).then(function(conn){
+      conn.send({type:"message", from:myName, text:text, sentAt:Date.now()});
+      toast("Mensaje enviado a " + person.name + ".");
+    }).catch(function(){
+      toast(person.name + " no está conectado. Tiene que abrir la app y tocar «Entrar y conectarme».");
+      setPresence(role, false);
+    });
+  }
+  function timeNow(){
+    var d = new Date();
+    return d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  }
+  function addPhoto(dataUrl, caption){
+    $("photosEmpty").hidden = true;
+    var fig = document.createElement("figure"); fig.className = "photo";
+    var img = document.createElement("img"); img.src = dataUrl; img.alt = "Foto " + caption;
+    var cap = document.createElement("figcaption"); cap.textContent = caption;
+    var a = document.createElement("a"); a.href = dataUrl; a.download = "foto-familia.jpg";
+    a.textContent = "Guardar foto";
+    fig.appendChild(img); fig.appendChild(cap); fig.appendChild(a);
+    var wrap = $("photos"); wrap.insertBefore(fig, wrap.firstChild);
+  }
+
+  /* ---------- enviar foto ---------- */
+  $("photoInput").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file || !photoTargetRole) return;
+    var target = photoTargetRole;
+    compressImage(file).then(function(dataUrl){
+      toast("Enviando la foto a " + personByRole(target).name + "…");
+      /* Al volver de la galería la conexión puede venir dormida: se
+         reconecta primero y, si el primer envío falla, se reintenta
+         una vez en silencio con conexión nueva antes de avisar. Con
+         llamada activa se intenta igual, sin bloqueo por presencia. */
+      return waitPeerOpen(2500).catch(function(){})
+        .then(function(){ return sendPhoto(target, dataUrl, 0); });
+    }).catch(function(){
+      toast(personByRole(target).name + " no está conectado ahora. Dile que abra la app, toque «Entrar y conectarme» y vuelve a enviarla.");
+      setPresence(target, false);
+    });
+  });
+  function sendPhoto(target, dataUrl, attempt){
+    return ensureDataConn(target, attempt > 0, 5000).then(function(conn){
+      conn.send({type:"photo", from:myName, dataUrl:dataUrl});
+      addPhoto(dataUrl, "Para " + personByRole(target).name + " · " + timeNow());
+      toast("Foto enviada a " + personByRole(target).name + ".");
+    }).catch(function(err){
+      if (attempt >= 1) throw err;
+      if (peer && peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+      return new Promise(function(r){ setTimeout(r, 1200); })
+        .then(function(){ return waitPeerOpen(2500).catch(function(){}); })
+        .then(function(){ return sendPhoto(target, dataUrl, attempt + 1); });
+    });
+  }
+  function compressImage(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, max / Math.max(w,h));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(w*scale); canvas.height = Math.round(h*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.75));
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img")); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- llamadas ---------- */
+  function getMedia(video){
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return Promise.reject(new Error("sin-media-o-contexto-inseguro"));
+    }
+    var constraints = {
+      audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true },
+      video: video ? { facingMode:{ideal:"user"}, width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:24,max:30} } : false
+    };
+    return navigator.mediaDevices.getUserMedia(constraints).then(function(stream){
+      if (!stream.getAudioTracks().length || (video && !stream.getVideoTracks().length)){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        throw new Error("pista-multimedia-no-disponible");
+      }
+      return stream;
+    });
+  }
+  function mediaErrorToast(video){
+    var msg = !window.isSecureContext
+      ? "La llamada necesita abrirse desde una dirección HTTPS segura."
+      : "No se ha podido acceder al " + (video ? "micrófono o la cámara" : "micrófono") + ". Revisa los permisos de esta app en el navegador y comprueba que otra aplicación no esté usando el dispositivo.";
+    toast(msg);
+  }
+
+  function startCall(role, video){
+    if (!peer){ toast("Primero elige quién eres y toca «Entrar y conectarme»."); return; }
+    if (currentCall){ toast("Ya estás en una llamada. Cuelga primero."); return; }
+    getMedia(video).then(function(stream){
+      localStream = stream; callPeerRole = role;
+      showCallUI(personByRole(role).name, video, "Llamando… esperando a que conteste", role);
+      var call = peer.call(peerIdFor(role), stream, {metadata:{from:myName, role:myRole, video:video}});
+      currentCall = call; watchCall(call, video);
+      var answered = false;
+      bindRemoteTrackFallback(call, video);
+      var timeout = setTimeout(function(){
+        if (!answered && currentCall === call){
+          toast(personByRole(role).name + " no contesta. Puede que no tenga la app abierta: avísale por teléfono normal.");
+          endCall(true);
+        }
+      }, 35000);
+      call.on("stream", function(remote){
+        answered = true; clearTimeout(timeout);
+        attachRemote(remote, video);
+      });
+      call.on("close", function(){ clearTimeout(timeout); if (currentCall === call) endCall(false); });
+      call.on("error", function(){
+        clearTimeout(timeout);
+        if (currentCall !== call) return;
+        if (!answered) toast("No se ha podido conectar con " + personByRole(role).name + ". ¿Tiene la app abierta y ha tocado «Entrar y conectarme»?");
+        endCall(false);
+      });
+      ensureDataConn(role).catch(function(){});
+    }).catch(function(){ mediaErrorToast(video); });
+  }
+
+  function onIncomingCall(call){
+    if (currentCall){ try{ call.close(); }catch(e){} return; }
+    pendingIncoming = call;
+    var meta = call.metadata || {};
+    var name = meta.from || "Un familiar";
+    $("incomingName").textContent = name;
+    setAvatar($("incomingAvatar"), personByRole(meta.role || roleFromPeerId(call.peer)));
+    $("incomingState").textContent = meta.video ? "Te está haciendo una videollamada…" : "Te está llamando…";
+    $("incomingOverlay").classList.add("show");
+    requestWakeLock();
+    startRing();
+    optionalNotification(name, !!meta.video);
+    call.on("close", function(){
+      if (pendingIncoming === call){
+        pendingIncoming = null; stopRing();
+        $("incomingOverlay").classList.remove("show");
+        toast("La llamada se ha cortado antes de contestar.");
+      }
+    });
+  }
+
+  $("answerBtn").addEventListener("click", function(){
+    if (!pendingIncoming) return;
+    var call = pendingIncoming; pendingIncoming = null;
+    stopRing();
+    $("incomingOverlay").classList.remove("show");
+    var meta = call.metadata || {};
+    var video = !!meta.video;
+    var role = meta.role || roleFromPeerId(call.peer);
+    currentCall = call; callPeerRole = role;
+    showCallUI(meta.from || personByRole(role).name, video, "Conectando…", role);
+    getMedia(video).then(function(stream){
+      if (currentCall !== call){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+      localStream = stream;
+      showCallUI(meta.from || personByRole(role).name, video, "Conectando…", role);
+      call.on("stream", function(remote){ attachRemote(remote, video); });
+      bindRemoteTrackFallback(call, video);
+      call.on("close", function(){ if (currentCall === call) endCall(false); });
+      call.on("error", function(){ if (currentCall === call) endCall(false); });
+      call.answer(stream); watchCall(call, video);
+    }).catch(function(){
+      mediaErrorToast(video);
+      if (currentCall === call) endCall(false);
+    });
+  });
+
+  $("rejectBtn").addEventListener("click", function(){
+    if (pendingIncoming){
+      var call = pendingIncoming; pendingIncoming = null;
+      var meta = call.metadata || {};
+      sendHangup(meta.role || roleFromPeerId(call.peer), call.connectionId);
