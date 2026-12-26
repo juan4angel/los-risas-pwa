@@ -47,3 +47,52 @@ if(page==='recuerdos'){
   const button=document.querySelector('#memory-form button[type="submit"]');
   if(button)button.textContent='Guardar foto';
 }
+
+// Aviso de llamada en cualquier pantalla.
+function hideCall(callId){
+  const box=document.querySelector('#incoming-call');
+  if(box&&(!callId||box.dataset.callId===callId))box.remove();
+}
+function showCall(call){
+  if(page==='llamadas')return;
+  hideCall();
+  try{localStorage.setItem('losrisas_pending_call',JSON.stringify(call))}catch{}
+  const box=document.createElement('div');box.id='incoming-call';box.dataset.callId=call.callId;box.setAttribute('role','alertdialog');
+  const text=document.createElement('p');text.textContent='📞 '+(call.fromName||'Un familiar')+' te está llamando';
+  const answer=document.createElement('a');answer.href='/llamadas.html';answer.textContent='Contestar';
+  const reject=document.createElement('button');reject.type='button';reject.textContent='Rechazar';
+  reject.onclick=()=>{
+    fetch('/api/calls/'+encodeURIComponent(call.callId)+'/end',{method:'POST',credentials:'include'}).catch(()=>{});
+    try{localStorage.removeItem('losrisas_pending_call')}catch{}
+    hideCall();
+  };
+  box.append(text,answer,reject);document.body.append(box);
+  navigator.vibrate?.([500,300,500]);
+}
+if(window.io){
+  const socket=window.io();
+  socket.on('call:incoming',showCall);
+  socket.on('call:ended',({callId})=>{
+    try{if(JSON.parse(localStorage.getItem('losrisas_pending_call')||'null')?.callId===callId)localStorage.removeItem('losrisas_pending_call')}catch{}
+    hideCall(callId);
+  });
+}
+// Si la app se abre mientras ya está sonando una llamada reciente.
+if(page!=='llamadas'){
+  Promise.all(['/api/auth/me','/api/calls'].map(url=>fetch(url,{credentials:'include'}).then(r=>r.ok?r.json():null))).then(([me,history])=>{
+    const call=history?.calls.find(c=>c.status==='ringing'&&c.created_by!==me?.user.id&&Date.now()-new Date(c.started_at)<60000);
+    if(call)showCall({callId:call.id,fromUserId:call.created_by,fromName:call.other_name,type:call.type});
+  }).catch(()=>{});
+}
+
+// Las fotos del álbum se ven directamente.
+const album=document.querySelector('#memory-list');
+if(album){
+  const showPhotos=()=>album.querySelectorAll('.attachment-link a:not([data-preview])').forEach(link=>{
+    link.dataset.preview='1';
+    const image=document.createElement('img');image.alt='Foto del recuerdo';image.className='facil-photo';
+    image.onerror=()=>image.remove();image.src=link.href;
+    link.closest('.memory-card').prepend(image);
+  });
+  new MutationObserver(showPhotos).observe(album,{childList:true});showPhotos();
+}
