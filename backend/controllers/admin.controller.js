@@ -70,9 +70,9 @@ export async function setUserPin(req,res,next) {
 }
 
 
-const pinValid = value => typeof value === 'string' && /^\\d{4}$/.test(value);
+const pinValid = value => typeof value === 'string' && /^\d{4}$/.test(value);
 function usernameFor(name) {
-  const base = name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\\.|\\.$/g,'').slice(0,20) || 'familiar';
+  const base = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,20) || 'familiar';
   return (base + '.' + crypto.randomBytes(4).toString('hex')).slice(0,32);
 }
 
@@ -86,7 +86,7 @@ export async function listManagedUsers(_req,res,next) {
 
 export async function createManagedUser(req,res,next) {
   try {
-    const name=String(req.body?.name||'').normalize('NFC').trim().replace(/\\s+/g,' ');
+    const name=String(req.body?.name||'').normalize('NFC').trim().replace(/\s+/g,' ');
     const pin=String(req.body?.pin||'');
     const role=['familiar','infantil','administrador'].includes(req.body?.role)?req.body.role:'familiar';
     if(!name||name.length>60||/[<>]/.test(name))return res.status(400).json({error:'Escribe un nombre válido (máximo 60 caracteres).'});
