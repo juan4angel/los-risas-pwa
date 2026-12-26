@@ -1,0 +1,35 @@
+import {api,json,toast,escapeHtml} from './api.js';
+const root=document.querySelector('#managed-users');
+const form=document.querySelector('#create-family-account');
+const status=document.querySelector('#managed-users-status');
+function render(users){
+  if(!root)return;
+  root.innerHTML=users.map(u=>`<article class="surface-card admin-member-card">
+    <strong>${escapeHtml(u.display_name)}</strong>
+    <small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${u.has_pin?'PIN configurado':'Sin PIN'} · ${u.is_active?'Activa':'Bloqueada'}</small>
+    ${u.role==='fundador'?'':`<button class="button ${u.is_active?'button-secondary':'button-primary'}" type="button" data-toggle-account="${u.id}" data-active="${u.is_active?'false':'true'}">${u.is_active?'Bloquear cuenta':'Reactivar cuenta'}</button>`}
+  </article>`).join('')||'<p class="muted">Todavía no hay familiares.</p>';
+}
+async function load(){
+  try{const {users=[]}=await api('/admin/users');render(users);if(status)status.textContent=users.length+' cuentas familiares';}
+  catch(e){if(status)status.textContent=e.message;toast(e.message);}
+}
+form?.addEventListener('submit',async e=>{
+  e.preventDefault();const button=form.querySelector('button[type=submit]');button.disabled=true;
+  const data=Object.fromEntries(new FormData(form));
+  try{
+    const {user}=await api('/admin/users',json('POST',{name:data.name,pin:data.pin,role:data.role}));
+    toast('Cuenta creada para '+user.display_name+'. Comparte su nombre de usuario y PIN de forma privada.');
+    form.reset();await load();
+  }catch(error){toast(error.message);}
+  finally{button.disabled=false;}
+});
+root?.addEventListener('click',async e=>{
+  const button=e.target.closest('[data-toggle-account]');if(!button)return;
+  const active=button.dataset.active==='true';
+  if(!confirm(active?'¿Reactivar esta cuenta familiar?':'¿Bloquear esta cuenta? Sus conversaciones y fotos se conservarán.'))return;
+  button.disabled=true;
+  try{await api('/admin/users/'+encodeURIComponent(button.dataset.toggleAccount)+'/active',json('PATCH',{active}));toast(active?'Cuenta reactivada.':'Cuenta bloqueada. Los datos se conservan.');await load();}
+  catch(error){toast(error.message);button.disabled=false;}
+});
+load();
