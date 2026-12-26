@@ -1,5 +1,5 @@
 /* Modo fácil: cuatro botones grandes y menos cosas en pantalla. */
-body.facil .sidebar,body.facil .mobile-nav,body.facil .wa-bottom-nav,body.facil .eyebrow,
+body.facil .sidebar,body.facil .mobile-nav,body.facil .eyebrow,
 body.facil .wa-filters,body.facil #lola,body.facil .lola-banner,body.facil .stats-grid{display:none!important}
 body.facil .app-layout{grid-template-columns:minmax(0,1fr)!important}
 body.facil{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
@@ -44,3 +44,12 @@ body.facil #incoming-call p{font-size:28px;font-weight:800;color:#fff!important}
 #incoming-call a{background:#00a884;color:#062e27}
 #incoming-call button{background:#c62828;color:#fff}
 .facil-photo{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:14px;margin-bottom:10px}
+
+/* Barra principal de tres pestañas en pantallas distintas de Chats. */
+body.facil:not([data-page="chats"]) .wa-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:#111b21;border-top:1px solid #26353d}
+body.facil:not([data-page="chats"]) .wa-bottom-nav a{display:flex;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:18px;color:#aebac1;text-decoration:none;font-size:22px}
+body.facil:not([data-page="chats"]) .wa-bottom-nav a[aria-current="page"]{background:#064e43;color:#d9fdd3}
+body.facil:not([data-page="chats"]) .wa-bottom-nav small{font-size:12px;font-weight:700;color:inherit}
+body.facil:not([data-page="chats"]) .main-content{padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;overflow-y:auto;overscroll-behavior:contain}
+body.facil:not([data-page="chats"]) .wa-page-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+body.facil:not([data-page="chats"]) .wa-page-header h1{margin:0;font-size:22px}
