@@ -67,3 +67,53 @@ export async function setUserPin(req,res,next) {
     res.json({ok:true,hasPin:Boolean(pinHash),displayName:rows[0].display_name});
   }catch(e){next(e);}
 }
+
+
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import { query } from '../config/database.js';
+
+const pinValid = value => typeof value === 'string' && /^\\d{4}$/.test(value);
+function usernameFor(name) {
+  const base = name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\\.|\\.$/g,'').slice(0,20) || 'familiar';
+  return (base + '.' + crypto.randomBytes(4).toString('hex')).slice(0,32);
+}
+
+export async function listManagedUsers(_req,res,next) {
+  try {
+    const {rows}=await query(`SELECT id,username,display_name,role,is_active,created_at,last_seen_at,
+      (pin_hash IS NOT NULL) AS has_pin FROM users ORDER BY role='fundador' DESC, display_name`);
+    res.json({users:rows});
+  } catch(error){next(error);}
+}
+
+export async function createManagedUser(req,res,next) {
+  try {
+    const name=String(req.body?.name||'').normalize('NFC').trim().replace(/\\s+/g,' ');
+    const pin=String(req.body?.pin||'');
+    const role=['familiar','infantil','administrador'].includes(req.body?.role)?req.body.role:'familiar';
+    if(!name||name.length>60||/[<>]/.test(name))return res.status(400).json({error:'Escribe un nombre válido (máximo 60 caracteres).'});
+    if(!pinValid(pin))return res.status(400).json({error:'El PIN debe tener exactamente 4 cifras.'});
+    const duplicate=await query('SELECT id FROM users WHERE lower(trim(display_name))=lower($1)',[name]);
+    if(duplicate.rows.length)return res.status(409).json({error:'Ya existe una cuenta con ese nombre. Usa un nombre distinto.'});
+    const pinHash=await bcrypt.hash(pin,12);
+    const passwordHash=await bcrypt.hash(crypto.randomBytes(32).toString('hex'),12);
+    const {rows}=await query(`INSERT INTO users(username,display_name,password_hash,pin_hash,role,is_active)
+      VALUES($1,$2,$3,$4,$5,true) RETURNING id,username,display_name,role,is_active,created_at`,
+      [usernameFor(name),name,passwordHash,pinHash,role]);
+    res.status(201).json({user:rows[0]});
+  }catch(error){if(error.code==='23505')return res.status(409).json({error:'No se pudo crear la cuenta porque el usuario ya existe.'});next(error);}
+}
+
+export async function setAccountActive(req,res,next) {
+  try {
+    const active=req.body?.active;
+    if(typeof active!=='boolean')return res.status(400).json({error:'Indica si la cuenta debe estar activa o bloqueada.'});
+    if(String(req.params.id)===String(req.user.id))return res.status(403).json({error:'No puedes bloquear tu propia cuenta de Fundador.'});
+    const {rows}=await query(`UPDATE users SET is_active=$1 WHERE id=$2 AND role<>'fundador'
+      RETURNING id,display_name,is_active`,[active,req.params.id]);
+    if(!rows[0])return res.status(404).json({error:'Cuenta no encontrada o protegida.'});
+    if(!active)req.app.get('io')?.to(`user:${req.params.id}`).disconnectSockets(true);
+    res.json({user:rows[0]});
+  }catch(error){next(error);}
+}
