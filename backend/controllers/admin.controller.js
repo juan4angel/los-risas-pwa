@@ -70,10 +70,6 @@ export async function setUserPin(req,res,next) {
 }
 
 
-import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
-import { query } from '../config/database.js';
-
 const pinValid = value => typeof value === 'string' && /^\\d{4}$/.test(value);
 function usernameFor(name) {
   const base = name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\\.|\\.$/g,'').slice(0,20) || 'familiar';
