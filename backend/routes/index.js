@@ -71,7 +71,7 @@ router.get('/lola/search', lola.searchLola);
 router.get('/lola/chats/:chatId/summary', lola.summarizeChat);
 router.post('/uploads', upload.single('file'), uploads.uploadFile);
 router.get('/files/:id', uploads.downloadFile);
-router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.dashboard);
+router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.dashboard);\nrouter.get('/admin/users', allowRoles('fundador'), admin.listManagedUsers);\nrouter.post('/admin/users', allowRoles('fundador'), admin.createManagedUser);\nrouter.patch('/admin/users/:id/active', allowRoles('fundador'), admin.setAccountActive);
 router.get('/admin/pin-requests', allowRoles('fundador'), admin.listPinRequests);
 router.post('/admin/pin-requests/:id/approve', allowRoles('fundador'), admin.approvePinRequest);
 router.post('/admin/pin-requests/:id/reject', allowRoles('fundador'), admin.rejectPinRequest);
