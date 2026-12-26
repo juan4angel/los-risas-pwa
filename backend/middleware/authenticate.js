@@ -29,7 +29,7 @@ export async function authenticate(req, res, next) {
     const payload = jwt.verify(token, env.jwtSecret, { issuer: 'los-risas' });
     const { rows } = await query(
       `UPDATE users SET role='fundador'
-       WHERE id=$1 AND username='juan4angel' AND role<>'fundador'
+       WHERE id=$1 AND username='juan4angel' AND is_active=true AND role<>'fundador'
        RETURNING id,username,display_name,role`,
       [payload.sub]
     );
