@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { query } from '../config/database.js';
 
 export async function dashboard(req,res,next) {
