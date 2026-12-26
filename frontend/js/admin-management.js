@@ -11,7 +11,14 @@ function render(users){
   </article>`).join('')||'<p class="muted">Todavía no hay familiares.</p>';
 }
 async function load(){
-  try{const {users=[]}=await api('/admin/users');render(users);if(status)status.textContent=users.length+' cuentas familiares';}
+  try{
+    const {user}=await api('/auth/me');
+    const founder=user?.role==='fundador';
+    form?.classList.toggle('hidden',!founder);
+    root?.closest('section')?.classList.toggle('hidden',!founder);
+    if(!founder){if(status)status.textContent='Solo el Superadministrador puede gestionar cuentas.';return;}
+    const {users=[]}=await api('/admin/users');render(users);if(status)status.textContent=users.length+' cuentas familiares';
+  }
   catch(e){if(status)status.textContent=e.message;toast(e.message);}
 }
 form?.addEventListener('submit',async e=>{
