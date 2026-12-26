@@ -256,7 +256,7 @@ async function setupFamily(){
     try{
       const result=await api('/invitations',json('POST',data));
       const inviteUrl=location.origin+'/login.html?invite='+encodeURIComponent(result.code);
-      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+inviteUrl+'. El código ya aparecerá rellenado. Crea tu propio usuario y contraseña para entrar. La invitación caduca en '+result.expiresInDays+' días.';
+      const message='¡Hola! Te invito a unirte a nuestra familia en Los Risas. Abre '+inviteUrl+'. El código ya va puesto: escribe tu nombre e inventa un PIN de 4 cifras. La invitación caduca en '+result.expiresInDays+' días.';
       const resultBox=document.querySelector('#invite-result');
       resultBox.replaceChildren();
       const note=document.createElement('p');note.textContent='Código de invitación: '+result.code;
