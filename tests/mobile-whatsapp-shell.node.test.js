@@ -18,7 +18,7 @@ test('mobile chats use native full-screen viewport and three-tab navigation', as
 test('PWA shell is versioned v10 and includes the settings screen', async () => {
   const sw = await read('../frontend/service-worker.js');
   const manifest = JSON.parse(await read('../frontend/manifest.json'));
-  assert.match(sw, /los-risas-shell-v10/);
+  assert.match(sw, /los-risas-shell-v11/);
   assert.match(sw, /\/ajustes\.html/);
   assert.equal(manifest.start_url, '/welcome.html');
 });
@@ -52,7 +52,7 @@ test('v10 dark palette improves tabs, search, filters, menus and empty cards', a
   assert.match(css, /flex-direction:column/);
   assert.match(css, /file-selector-button/);
   assert.match(css, /video:not\(\.video-active\)/);
-  assert.match(sw, /los-risas-shell-v10/);
+  assert.match(sw, /los-risas-shell-v11/);
   assert.match(css, /wa-floating-new/);
 });
 

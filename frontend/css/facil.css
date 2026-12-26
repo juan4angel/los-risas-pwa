@@ -1,0 +1,40 @@
+/* Modo fácil: cuatro botones grandes y menos cosas en pantalla. */
+body.facil .sidebar,body.facil .mobile-nav,body.facil .wa-bottom-nav,body.facil .eyebrow,
+body.facil .wa-filters,body.facil #lola,body.facil .lola-banner,body.facil .stats-grid{display:none!important}
+body.facil .app-layout{grid-template-columns:minmax(0,1fr)!important}
+body.facil{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+body.facil[data-page="chats"],body.facil[data-page="llamadas"],body.facil[data-page="inicio"]{padding-bottom:0!important}
+.facil-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#111b21;border-top:1px solid #26353d}
+.facil-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:68px;border-radius:14px;color:#e9edef;text-decoration:none;font-size:26px}
+.facil-nav small{font-size:15px;font-weight:700}
+.facil-nav a[aria-current="page"]{background:#005c4b}
+/* En las pantallas de alto fijo la barra forma parte de la columna */
+body.facil[data-page="chats"] #app>.facil-nav,body.facil[data-page="llamadas"] #app>.facil-nav,body.facil[data-page="inicio"] #app>.facil-nav{position:static;flex:0 0 auto;order:9}
+body.facil:has(.wa-chat-app.chat-open) .facil-nav{display:none!important}
+body.facil .wa-floating-new{bottom:110px!important}
+.facil-home{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.facil-home a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:150px;border-radius:22px;background:#005c4b;color:#fff;text-decoration:none;font-size:22px;font-weight:800}
+.facil-home span{font-size:56px;line-height:1}
+.facil-people{display:grid;gap:14px;margin:12px 0}
+.facil-person{background:#111b21;color:#e9edef;border:1px solid #26353d;border-radius:18px;padding:14px;text-align:center}
+.facil-person strong{display:block;font-size:22px;margin-bottom:10px}
+.facil-person div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.facil-person button{min-height:64px;border:0;border-radius:14px;background:#00a884;color:#062e27;font-size:18px;font-weight:800}
+body.facil[data-page="llamadas"] #call-form>label,body.facil[data-page="llamadas"] #call-form>.button-row,body.facil .call-illustration,body.facil .call-card h2,body.facil .call-card h2+p{display:none!important}
+body.facil[data-page="recuerdos"] #memory-form>label:not(:has([type=file])){display:none!important}
+body.facil[data-page="recuerdos"] #memory-form [type=file]{min-height:56px}
+body.facil #memory-form button[type=submit]{grid-column:1/-1;min-height:64px;font-size:20px}
+body.facil #invite-btn{min-height:60px;font-size:19px}
+/* Mismo tema oscuro y texto legible en todas las pantallas */
+body.facil,body.facil #app,body.facil .main-content,body.facil .app-layout{background:#0b141a!important;color:#e9edef!important}
+body.facil h1,body.facil h2,body.facil h3,body.facil strong,body.facil label{color:#e9edef!important}
+body.facil .topbar,body.facil .wa-page-header{background:#111b21!important;border-color:#26353d!important}
+body.facil .surface-card,body.facil .family-card,body.facil .memory-card,body.facil .empty-state,body.facil .dialog{background:#111b21!important;color:#e9edef!important;border-color:#26353d!important}
+body.facil small,body.facil p{color:#aebac1!important}
+body.facil .main-content>*{max-width:100%}
+body.facil[data-page="familia"] .main-content,body.facil[data-page="recuerdos"] .main-content{padding:16px 14px!important}
+body.facil[data-page="familia"] .page-heading,body.facil[data-page="recuerdos"] .page-heading{display:flex!important;flex-direction:column;align-items:stretch;gap:10px;margin:0 0 14px}
+body.facil .section-heading{justify-content:flex-start}
+body.facil .family-card small,body.facil .family-card .button{display:none!important}
+body.facil .wa-menu-button{background:transparent;color:#e9edef;border:0;font-size:24px}
+html body.facil .topbar .brand span{color:#e9edef!important}

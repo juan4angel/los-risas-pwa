@@ -70,5 +70,5 @@ test('frontend element listeners are null-safe and installed PWA receives v10 as
   assert.doesNotMatch(app, /document\.getElementById\([^)]*\)\.addEventListener\(/);
   assert.match(auth, /form\?\.addEventListener/);
   assert.match(profile, /function safeOn\(element,event,handler,options\)/);
-  assert.match(sw, /los-risas-shell-v10/);
+  assert.match(sw, /los-risas-shell-v11/);
 });
