@@ -101,3 +101,41 @@ body[data-page="llamadas"] .wa-bottom-nav small{
   line-height:1.2;
   white-space:nowrap;
 }
+
+
+/* FIX: permitir desplazamiento vertical en pantallas de contenido móvil.
+   Chats, Momentos y Llamadas conservan su estructura de pantalla completa. */
+@media (max-width: 767px) {
+  html, body {
+    min-height: 100%;
+    overflow-x: hidden !important;
+  }
+  body:not([data-page="chats"]):not([data-page="estados"]):not([data-page="llamadas"]) {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto;
+  }
+  body:not([data-page="chats"]):not([data-page="estados"]):not([data-page="llamadas"]) #app {
+    position: relative !important;
+    inset: auto !important;
+    height: auto !important;
+    min-height: 100dvh;
+    overflow: visible !important;
+  }
+  body:not([data-page="chats"]):not([data-page="estados"]):not([data-page="llamadas"]) .app-layout {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body:not([data-page="chats"]):not([data-page="estados"]):not([data-page="llamadas"]) .main-content {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+    overflow-x: hidden !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+}
