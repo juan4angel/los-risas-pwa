@@ -135,6 +135,7 @@ export async function deleteManagedUser(req,res,next) {
     await client.query('UPDATE invitations SET used_by=NULL WHERE used_by=$1',[target.id]);
     await client.query('UPDATE pin_access_requests SET handled_by=$1 WHERE handled_by=$2',[fid,target.id]);
     await client.query('UPDATE files SET owner_id=$1 WHERE owner_id=$2',[fid,target.id]);
+    await client.query('DELETE FROM call_participants WHERE user_id=$1',[target.id]);
     await client.query('DELETE FROM memories WHERE user_id=$1',[target.id]);
     await client.query('DELETE FROM states WHERE user_id=$1',[target.id]);
     await client.query('DELETE FROM users WHERE id=$1',[target.id]);
