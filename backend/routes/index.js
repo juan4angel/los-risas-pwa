@@ -75,6 +75,7 @@ router.get('/admin/dashboard', allowRoles('fundador', 'administrador'), admin.da
 router.get('/admin/users', allowRoles('fundador'), admin.listManagedUsers);
 router.post('/admin/users', allowRoles('fundador'), admin.createManagedUser);
 router.patch('/admin/users/:id/active', allowRoles('fundador'), admin.setAccountActive);
+router.delete('/admin/users/:id', allowRoles('fundador'), admin.deleteManagedUser);
 router.get('/admin/pin-requests', allowRoles('fundador'), admin.listPinRequests);
 router.post('/admin/pin-requests/:id/approve', allowRoles('fundador'), admin.approvePinRequest);
 router.post('/admin/pin-requests/:id/reject', allowRoles('fundador'), admin.rejectPinRequest);
