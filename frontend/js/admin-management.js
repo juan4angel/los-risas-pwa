@@ -7,7 +7,7 @@ function render(users){
   root.innerHTML=users.map(u=>`<article class="surface-card admin-member-card">
     <strong>${escapeHtml(u.display_name)}</strong>
     <small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${u.has_pin?'PIN configurado':'Sin PIN'} · ${u.is_active?'Activa':'Bloqueada'}</small>
-    ${u.role==='fundador'?'':`<button class="button ${u.is_active?'button-secondary':'button-primary'}" type="button" data-toggle-account="${u.id}" data-active="${u.is_active?'false':'true'}">${u.is_active?'Bloquear cuenta':'Reactivar cuenta'}</button>`}
+    ${u.role==='fundador'?'':`<button class="button button-secondary" type="button" data-set-pin="${u.id}" data-name="${escapeHtml(u.display_name)}">${u.has_pin?'Cambiar PIN':'Asignar PIN'}</button><button class="button ${u.is_active?'button-secondary':'button-primary'}" type="button" data-toggle-account="${u.id}" data-active="${u.is_active?'false':'true'}">${u.is_active?'Bloquear cuenta':'Reactivar cuenta'}</button>`}
   </article>`).join('')||'<p class="muted">Todavía no hay familiares.</p>';
 }
 async function load(){
@@ -32,6 +32,16 @@ form?.addEventListener('submit',async e=>{
   finally{button.disabled=false;}
 });
 root?.addEventListener('click',async e=>{
+  const pinButton=e.target.closest('[data-set-pin]');
+  if(pinButton){
+    const pin=prompt('Introduce el nuevo PIN de 4 cifras para '+pinButton.dataset.name+'.');
+    if(pin===null)return;
+    if(!/^\\d{4}$/.test(pin)){toast('El PIN debe tener exactamente 4 cifras.');return;}
+    pinButton.disabled=true;
+    try{await api('/admin/users/'+encodeURIComponent(pinButton.dataset.setPin)+'/pin',json('POST',{pin}));toast('PIN actualizado para '+pinButton.dataset.name+'.');await load();}
+    catch(error){toast(error.message||'No se pudo actualizar el PIN.');pinButton.disabled=false;}
+    return;
+  }
   const button=e.target.closest('[data-toggle-account]');if(!button)return;
   const active=button.dataset.active==='true';
   if(!confirm(active?'¿Reactivar esta cuenta familiar?':'¿Bloquear esta cuenta? Sus conversaciones y fotos se conservarán.'))return;
