@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { query } from '../config/database.js';
 import { env } from '../config/env.js';
 
@@ -63,11 +64,29 @@ export async function history(req,res,next) {
 }
 
 // Devuelve servidores ICE de STUN/TURN. La clave de Metered permanece en el servidor.
+// Sin claves de Metered se usa el TURN gratuito Open Relay (Metered) con
+// credencial temporal generada aquí, en el servidor: sin esto, entre redes
+// móviles (CGNAT) la llamada suena y se descuelga pero no pasa ni voz ni vídeo.
+function openRelayIceServers() {
+  const expiry = Math.floor(Date.now() / 1000) + 6 * 60 * 60; // 6 horas
+  const username = `${expiry}:losrisas`;
+  const credential = createHmac('sha1', 'openrelayprojectsecret').update(username).digest('base64');
+  return [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'turn:staticauth.openrelay.metered.ca:80', username, credential },
+    { urls: 'turn:staticauth.openrelay.metered.ca:443', username, credential },
+    { urls: 'turn:staticauth.openrelay.metered.ca:80?transport=tcp', username, credential },
+    { urls: 'turn:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
+    { urls: 'turns:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential }
+  ];
+}
+
 export async function iceServers(_req,res) {
-  const iceServers=[{urls:env.stunServer}];
+  const base=[{urls:env.stunServer},...openRelayIceServers()];
+  if(env.turnServerUrl) base.push({urls:env.turnServerUrl,username:env.turnServerUsername,credential:env.turnServerPassword});
   if(!env.meteredAppName || !env.meteredCredentialApiKey) {
-    if(env.turnServerUrl) iceServers.push({urls:env.turnServerUrl,username:env.turnServerUsername,credential:env.turnServerPassword});
-    return res.json({iceServers,relayAvailable:iceServers.length>1});
+    return res.json({iceServers:base,relayAvailable:true});
   }
   try {
     const appName=env.meteredAppName.trim();
@@ -79,9 +98,9 @@ export async function iceServers(_req,res) {
     if(!response.ok) throw new Error(`Metered respondió ${response.status}.`);
     const servers=await response.json();
     if(!Array.isArray(servers) || !servers.some(server=>String(server.urls||'').startsWith('turn'))) throw new Error('Metered no devolvió servidores TURN.');
-    return res.json({iceServers:[...iceServers,...servers],relayAvailable:true});
+    return res.json({iceServers:[...base,...servers],relayAvailable:true});
   } catch(error) {
-    console.error('No se pudieron obtener credenciales TURN:',error.message);
-    return res.json({iceServers,relayAvailable:false,warning:'La llamada intentará conectarse sin retransmisión TURN.'});
+    console.error('No se pudieron obtener credenciales TURN de Metered, se usa Open Relay:',error.message);
+    return res.json({iceServers:base,relayAvailable:true});
   }
 }

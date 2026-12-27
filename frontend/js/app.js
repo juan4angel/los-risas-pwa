@@ -326,7 +326,7 @@ async function setupAdmin(){
     }
   }catch(error){toast(error.message)}
 }
-let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null;
+let localStream=null,peer=null,activeCall=null,callTarget=null,callType='voice',pendingOffer=null,iceQueue=[],pendingAccepted=false,pendingAcceptedCallId=null,pendingSignals=[];
 async function setupCalls(){
   const target=document.querySelector('#call-target');
   const {users}=await api('/users');
@@ -361,6 +361,7 @@ async function setupCalls(){
   });
   socket?.on('call:signal',async payload=>{
     if(!activeCall||payload.callId!==activeCall.id)return;
+    if(!peer){pendingSignals.push(payload);return;}
     try{
       if(payload.signal.description){
         await peer.setRemoteDescription(payload.signal.description);
@@ -400,15 +401,54 @@ async function refreshCallHistory(){
 async function configurePeer(targetUserId){
   let iceServers=[{urls:'stun:stun.l.google.com:19302'}];
   try { const config=await api('/calls/ice-servers'); if(Array.isArray(config.iceServers)&&config.iceServers.length)iceServers=config.iceServers; } catch {}
-  peer=new RTCPeerConnection({iceServers});
-  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callType==='video'});
-  localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
-  peer.ontrack=e=>{const video=document.querySelector('#remote-video');video.srcObject=e.streams[0];video.classList.add('video-active')};
+  peer=new RTCPeerConnection({iceServers,iceCandidatePoolSize:4});
+  try{
+    localStream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+      video:callType==='video'?{facingMode:'user'}:false});
+  }catch(error){
+    if(callType!=='video')throw error;
+    // Si la cámara falla, la llamada sigue solo con voz en vez de caerse.
+    localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    toast('No se pudo abrir la cámara; llamada solo de voz.');
+  }
+  localStream.getTracks().forEach(track=>{track.enabled=true;peer.addTrack(track,localStream)});
+  const remoteStream=new MediaStream();
+  peer.ontrack=e=>{
+    const tracks=e.streams&&e.streams[0]?e.streams[0].getTracks():[e.track];
+    tracks.forEach(track=>{track.enabled=true;if(!remoteStream.getTracks().includes(track))remoteStream.addTrack(track)});
+    const video=document.querySelector('#remote-video');
+    if(video){
+      video.srcObject=remoteStream;video.muted=false;video.volume=1;
+      video.setAttribute('playsinline','');video.classList.add('video-active');
+      const play=()=>video.play().catch(()=>{});
+      play();video.addEventListener('loadedmetadata',play,{once:true});
+      document.addEventListener('click',play,{once:true});
+    }
+    setText('#call-status','Llamada en curso.');
+  };
+  let iceRestarted=false;
+  peer.oniceconnectionstatechange=()=>{
+    if(!peer)return;
+    const state=peer.iceConnectionState;
+    if(state==='connected'||state==='completed')setText('#call-status','Llamada en curso.');
+    else if(state==='checking')setText('#call-status','Conectando sonido y vídeo…');
+    else if(state==='disconnected')setText('#call-status','Conexión floja, intentando recuperar…');
+    else if(state==='failed'){
+      if(!iceRestarted&&callTarget&&activeCall&&activeCall.created_by===currentUser.id){
+        iceRestarted=true;setText('#call-status','Reintentando la conexión…');
+        peer.createOffer({iceRestart:true}).then(offer=>peer.setLocalDescription(offer))
+          .then(()=>socket?.emit('call:signal',{callId:activeCall.id,targetUserId:callTarget,signal:{description:peer.localDescription}}))
+          .catch(()=>setText('#call-status','No se pudo conectar el sonido. Cuelga y vuelve a llamar.'));
+      }else setText('#call-status','No se pudo conectar el sonido. Cuelga y vuelve a llamar.');
+    }
+  };
   peer.onicecandidate=e=>{
     if(e.candidate&&activeCall)socket?.emit('call:signal',{callId:activeCall.id,targetUserId,signal:{candidate:e.candidate}});
   };
-  const localVideo=document.querySelector('#local-video');localVideo.srcObject=localStream;localVideo.classList.add('video-active');
+  const localVideo=document.querySelector('#local-video');if(localVideo){localVideo.srcObject=localStream;localVideo.muted=true;localVideo.setAttribute('playsinline','');localVideo.classList.add('video-active');localVideo.play().catch(()=>{})}
   document.querySelector('#end-call').classList.remove('hidden');
+  if(pendingSignals.length){const queued=pendingSignals;pendingSignals=[];for(const payload of queued){try{if(payload.signal.description){await peer.setRemoteDescription(payload.signal.description);if(payload.signal.description.type==='offer'){const answer=await peer.createAnswer();await peer.setLocalDescription(answer);socket.emit('call:signal',{callId:activeCall.id,targetUserId:payload.fromUserId,signal:{description:peer.localDescription}})}for(const candidate of iceQueue)await peer.addIceCandidate(candidate);iceQueue=[]}else if(payload.signal.candidate){const candidate=new RTCIceCandidate(payload.signal.candidate);if(peer.remoteDescription)await peer.addIceCandidate(candidate);else iceQueue.push(candidate)}}catch(error){toast(`Error de conexión: ${error.message}`)}}}
 }
 async function sendCallOffer(){
   if(!activeCall||!peer)return;
@@ -457,7 +497,7 @@ function finishLocalCall(message){
   peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;
   const localVideo=document.querySelector('#local-video'),remoteVideo=document.querySelector('#remote-video');if(localVideo){localVideo.srcObject=null;localVideo.classList.remove('video-active')}if(remoteVideo){remoteVideo.srcObject=null;remoteVideo.classList.remove('video-active')}
   document.querySelector('#end-call').classList.add('hidden');document.querySelector('#accept-call')?.classList.add('hidden');
-  activeCall=null;pendingOffer=null;iceQueue=[];pendingAccepted=false;pendingAcceptedCallId=null;setText('#call-status',message);refreshCallHistory();
+  activeCall=null;pendingOffer=null;iceQueue=[];pendingSignals=[];pendingAccepted=false;pendingAcceptedCallId=null;setText('#call-status',message);refreshCallHistory();
 }
 async function endCall(){
   if(activeCall){try{await api(`/calls/${activeCall.id}/end`,{method:'POST'})}catch{}}
