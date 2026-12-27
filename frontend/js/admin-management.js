@@ -7,7 +7,7 @@ function render(users){
   root.innerHTML=users.map(u=>`<article class="surface-card admin-member-card">
     <strong>${escapeHtml(u.display_name)}</strong>
     <small>@${escapeHtml(u.username)} · ${escapeHtml(u.role)} · ${u.has_pin?'PIN configurado':'Sin PIN'} · ${u.is_active?'Activa':'Bloqueada'}</small>
-    ${u.role==='fundador'?'':`<button class="button button-secondary" type="button" data-set-pin="${u.id}" data-name="${escapeHtml(u.display_name)}">${u.has_pin?'Cambiar PIN':'Asignar PIN'}</button><button class="button ${u.is_active?'button-secondary':'button-primary'}" type="button" data-toggle-account="${u.id}" data-active="${u.is_active?'false':'true'}">${u.is_active?'Bloquear cuenta':'Reactivar cuenta'}</button>`}
+    ${u.role==='fundador'?'':`<button class="button button-secondary" type="button" data-set-pin="${u.id}" data-name="${escapeHtml(u.display_name)}">${u.has_pin?'Cambiar PIN':'Asignar PIN'}</button><button class="button ${u.is_active?'button-secondary':'button-primary'}" type="button" data-toggle-account="${u.id}" data-active="${u.is_active?'false':'true'}">${u.is_active?'Bloquear cuenta':'Reactivar cuenta'}</button><button class="button button-danger" type="button" data-delete-account="${u.id}" data-name="${escapeHtml(u.display_name)}">Eliminar usuario</button>`}
   </article>`).join('')||'<p class="muted">Todavía no hay familiares.</p>';
 }
 async function load(){
@@ -40,6 +40,15 @@ root?.addEventListener('click',async e=>{
     pinButton.disabled=true;
     try{await api('/admin/users/'+encodeURIComponent(pinButton.dataset.setPin)+'/pin',json('POST',{pin}));toast('PIN actualizado para '+pinButton.dataset.name+'.');await load();}
     catch(error){toast(error.message||'No se pudo actualizar el PIN.');pinButton.disabled=false;}
+    return;
+  }
+  const del=e.target.closest('[data-delete-account]');
+  if(del){
+    const name=del.dataset.name;
+    if(!confirm('¿Eliminar definitivamente la cuenta de '+name+'? Se borrarán sus recuerdos y estados personales. Los mensajes compartidos se conservarán. Esta acción no se puede deshacer.'))return;
+    del.disabled=true;
+    try{await api('/admin/users/'+encodeURIComponent(del.dataset.deleteAccount),{method:'DELETE'});toast('Cuenta de '+name+' eliminada. El historial compartido se conserva.');await load();}
+    catch(error){toast(error.message||'No se pudo eliminar la cuenta.');del.disabled=false;}
     return;
   }
   const button=e.target.closest('[data-toggle-account]');if(!button)return;
