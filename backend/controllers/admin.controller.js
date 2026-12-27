@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
-import { query } from '../config/database.js';
+import { query, pool } from '../config/database.js';
 
 export async function dashboard(req,res,next) {
   try {
@@ -113,4 +113,34 @@ export async function setAccountActive(req,res,next) {
     if(!active)req.app.get('io')?.to(`user:${req.params.id}`).disconnectSockets(true);
     res.json({user:rows[0]});
   }catch(error){next(error);}
+}
+
+
+export async function deleteManagedUser(req,res,next) {
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found=await client.query('SELECT id,display_name,role FROM users WHERE id=$1 FOR UPDATE',[req.params.id]);
+    const target=found.rows[0];
+    if(!target){await client.query('ROLLBACK');return res.status(404).json({error:'Cuenta no encontrada.'});}
+    if(target.role==='fundador'){await client.query('ROLLBACK');return res.status(403).json({error:'Las cuentas de Fundador están protegidas y no se pueden eliminar desde aquí.'});}
+    if(String(target.id)===String(req.user.id)){await client.query('ROLLBACK');return res.status(403).json({error:'No puedes eliminar tu propia cuenta.'});}
+    const f=await client.query("SELECT id FROM users WHERE role='fundador' AND is_active=true ORDER BY created_at ASC LIMIT 1");
+    if(!f.rows[0]){await client.query('ROLLBACK');return res.status(409).json({error:'No hay una cuenta Fundador activa para conservar el historial.'});}
+    const fid=f.rows[0].id;
+    await client.query('UPDATE messages SET sender_id=$1 WHERE sender_id=$2',[fid,target.id]);
+    await client.query('UPDATE chats SET created_by=$1 WHERE created_by=$2',[fid,target.id]);
+    await client.query('UPDATE calls SET created_by=$1 WHERE created_by=$2',[fid,target.id]);
+    await client.query('UPDATE invitations SET created_by=$1 WHERE created_by=$2',[fid,target.id]);
+    await client.query('UPDATE invitations SET used_by=NULL WHERE used_by=$1',[target.id]);
+    await client.query('UPDATE pin_access_requests SET handled_by=$1 WHERE handled_by=$2',[fid,target.id]);
+    await client.query('UPDATE files SET owner_id=$1 WHERE owner_id=$2',[fid,target.id]);
+    await client.query('DELETE FROM memories WHERE user_id=$1',[target.id]);
+    await client.query('DELETE FROM states WHERE user_id=$1',[target.id]);
+    await client.query('DELETE FROM users WHERE id=$1',[target.id]);
+    await client.query('COMMIT');
+    req.app.get('io')?.to('user:'+target.id).disconnectSockets(true);
+    res.json({ok:true,displayName:target.display_name,historyPreserved:true});
+  } catch(error) { await client.query('ROLLBACK').catch(()=>{}); next(error); }
+  finally { client.release(); }
 }
