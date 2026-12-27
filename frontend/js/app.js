@@ -338,6 +338,7 @@ async function setupCalls(){
     try{await startCall(user,type)}catch(err){setText('#call-status',err.message);toast(err.message)}
   });
   safeOn(document.querySelector('#end-call'),'click',endCall);
+  safeOn(document.querySelector('#check-connection'),'click',checkConnection);
   socket?.on('call:incoming',payload=>{
     localStorage.setItem('losrisas_pending_call',JSON.stringify({callId:payload.callId,fromUserId:payload.fromUserId,fromName:payload.fromName,type:payload.type}));
     const incomingText=(payload.fromName||'Un familiar')+' te está llamando ('+(payload.type==='video'?'vídeo':'voz')+').';
@@ -391,6 +392,32 @@ async function setupCalls(){
     }
   } catch {}
 }
+
+async function checkConnection(){
+  const out=document.querySelector('#connection-check');
+  const say=m=>{if(out)out.textContent=m;};
+  say('Comprobando si el sonido puede pasar en este móvil…');
+  let iceServers=[{urls:'stun:stun.l.google.com:19302'}];
+  try{const config=await api('/calls/ice-servers');if(Array.isArray(config.iceServers)&&config.iceServers.length)iceServers=config.iceServers;}catch{ say('No se pudo pedir la configuración de llamada al servidor. Revisa tu conexión y vuelve a intentarlo.'); return; }
+  const pc=new RTCPeerConnection({iceServers});
+  let relay=false, srflx=false;
+  try{
+    pc.createDataChannel('check');
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise(resolve=>{
+      const timer=setTimeout(resolve,9000);
+      pc.onicecandidate=e=>{
+        if(!e.candidate){clearTimeout(timer);resolve();return;}
+        if(e.candidate.type==='relay')relay=true;
+        if(e.candidate.type==='srflx')srflx=true;
+      };
+    });
+  }catch{}
+  pc.close();
+  if(relay)say('✅ Conexión lista: en este móvil el sonido y el vídeo pueden pasar.');
+  else if(srflx)say('⚠️ Este móvil llega a internet, pero el servidor de paso no responde. Prueba con Wi-Fi o vuelve a comprobar en un minuto.');
+  else say('❌ Este móvil no consigue salir para llamadas. Prueba con Wi-Fi o con datos y vuelve a comprobar.');
+}
 async function refreshCallHistory(){
   try{
     const {calls}=await api('/calls');
@@ -432,7 +459,7 @@ async function configurePeer(targetUserId){
     if(!peer)return;
     const state=peer.iceConnectionState;
     if(state==='connected'||state==='completed')setText('#call-status','Llamada en curso.');
-    else if(state==='checking')setText('#call-status','Conectando sonido y vídeo…');
+    else if(state==='checking'){setText('#call-status','Conectando sonido y vídeo…');setTimeout(()=>{if(peer&&peer.iceConnectionState==='checking')setText('#call-status','Sigue conectando… Si no pasa de aquí, cuelga, cierra y reabre la app en los dos móviles y pulsa «Comprobar conexión».');},15000);}
     else if(state==='disconnected')setText('#call-status','Conexión floja, intentando recuperar…');
     else if(state==='failed'){
       if(!iceRestarted&&callTarget&&activeCall&&activeCall.created_by===currentUser.id){

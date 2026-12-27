@@ -78,7 +78,14 @@ function openRelayIceServers() {
     { urls: 'turn:staticauth.openrelay.metered.ca:443', username, credential },
     { urls: 'turn:staticauth.openrelay.metered.ca:80?transport=tcp', username, credential },
     { urls: 'turn:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
-    { urls: 'turns:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential }
+    { urls: 'turns:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
+    // Segundo TURN gratuito de reserva (credenciales públicas de Open Relay):
+    // si el de credencial temporal no asigna relay en una red, este puede pasar.
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:80?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
   ];
 }
 
