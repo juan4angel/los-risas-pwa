@@ -36,7 +36,7 @@ root?.addEventListener('click',async e=>{
   if(pinButton){
     const pin=prompt('Introduce el nuevo PIN de 4 cifras para '+pinButton.dataset.name+'.');
     if(pin===null)return;
-    if(!/^\\d{4}$/.test(pin)){toast('El PIN debe tener exactamente 4 cifras.');return;}
+    if(!/^\d{4}$/.test(pin)){toast('El PIN debe tener exactamente 4 cifras.');return;}
     pinButton.disabled=true;
     try{await api('/admin/users/'+encodeURIComponent(pinButton.dataset.setPin)+'/pin',json('POST',{pin}));toast('PIN actualizado para '+pinButton.dataset.name+'.');await load();}
     catch(error){toast(error.message||'No se pudo actualizar el PIN.');pinButton.disabled=false;}
